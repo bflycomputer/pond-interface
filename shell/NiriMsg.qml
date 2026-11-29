@@ -28,10 +28,12 @@ Singleton {
     Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
   }
 
-  function focusWorkspace(index) {
-    if (index === undefined || index < 0)
-      return;
-    Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", String(index)]);
+  function focusWorkspace(id) {
+    _move([{ FocusWorkspace: { reference: { Id: id } } }], () => {});
+  }
+
+  function onFocusedOutput(workspaceId) {
+    return workspaces.some(w => w.id === workspaceId && w.output === focusedOutputName);
   }
 
   function openLauncher(workspaceId) {
@@ -55,6 +57,8 @@ Singleton {
     if (window.workspaceId !== workspaceId)
       actions.push({ MoveWindowToWorkspace: { window_id: id,
         reference: { Id: workspaceId }, focus: false } });
+    if (!onFocusedOutput(workspaceId))
+      return actions;
     if (window.isFloating)
       actions.push({ MoveWindowToTiling: { id: id } });
     else if (window.workspaceId === workspaceId && Object.values(_windows).filter(w =>
@@ -75,7 +79,7 @@ Singleton {
       overviewOpen: overviewOpen, stackSize: Object.values(_windows).filter(w =>
         w.workspaceId === window.workspaceId && !w.isFloating
         && _layoutPos(w)[0] === _layoutPos(window)[0]).length });
-    const actions = [{ FocusWindow: { id: id } }];
+    const actions = onFocusedOutput(window.workspaceId) ? [{ FocusWindow: { id: id } }] : [];
     // Keep the source workspace available if its last window is previewed elsewhere.
     if (!workspace.name)
       actions.push({ SetWorkspaceName: { workspace: { Id: workspace.id },
@@ -94,12 +98,15 @@ Singleton {
     if (restore && windowExists(origin.id)) {
       if (origin.isFloating)
         actions.push({ MoveWindowToFloating: { id: origin.id } });
-      else if (origin.stackSize > 1) {
+      else if (origin.stackSize > 1 && onFocusedOutput(origin.workspaceId)) {
         actions.push({ ConsumeOrExpelWindowRight: { id: origin.id } });
         for (let row = origin.stackSize; row > _layoutPos(origin)[1]; row--)
           actions.push({ MoveWindowUp: {} });
       }
     }
+    if (!restore && onFocusedOutput(origin.workspaceId) && windowExists(origin.id)
+        && !onFocusedOutput(_windows[origin.id].workspaceId))
+      actions.push({ FocusWorkspace: { reference: { Id: origin.workspaceId } } });
     if (!origin.workspaceName)
       actions.push({ UnsetWorkspaceName: { reference: { Id: origin.workspaceId } } });
     actions.push(origin.overviewOpen ? { OpenOverview: {} } : { CloseOverview: {} });
@@ -484,7 +491,6 @@ Singleton {
 
       rows.push({
         workspaceId: ws.id,
-        workspaceIndex: ws.idx,
         outputName: outputName,
         isActive: !!ws.isActive,
         isCreationRow: creationRow,

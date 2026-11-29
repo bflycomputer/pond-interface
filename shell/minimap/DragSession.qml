@@ -111,7 +111,8 @@ Item {
       if (!held) clear();
       return;
     }
-    movingPreview = Shell.NiriMsg.moveWindow(source.windowData.winId,
+    movingPreview = true;
+    const started = Shell.NiriMsg.moveWindow(source.windowData.winId,
         target.workspaceId, target.slot, success => {
           movingPreview = false;
           if (success) applied = target;
@@ -119,8 +120,8 @@ Item {
           if (held) preview.restart();
           else settle.restart();
         });
-    if (movingPreview) previewed = true;
-    else { destination = null; held = false; clear(); }
+    if (started) previewed = true;
+    else { movingPreview = false; destination = null; held = false; clear(); }
   }
 
   function finish() {

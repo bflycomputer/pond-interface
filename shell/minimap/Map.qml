@@ -16,7 +16,7 @@ Shell.Card {
   readonly property real heightProgress: Shell.Theme.collapseHeight(collapseProgress)
   property real maximumHeight: 10000
   readonly property alias dragSession: dragSession
-  signal focusRequested(int workspaceIndex)
+  signal focusRequested(var workspaceId)
   signal windowRequested(var windowId)
   signal addRequested(var workspaceId)
 
@@ -24,18 +24,13 @@ Shell.Card {
       collapseProgress < 0.56 ? 1 : 0
   readonly property real collapsedOpacity:
       collapseProgress >= 0.56 ? 1 : 0
-  readonly property int expandedVisibleRowCount: expandedColumn.height > 0
-      ? Math.round((expandedColumn.height + Shell.Theme.workspaceRowGap)
-                   / Shell.Theme.workspaceRowPitch)
-      : 0
-  readonly property int expandedRenderedRowCount: Math.max(
-      Shell.Theme.workspaceGridMinimumRows, expandedVisibleRowCount)
-  readonly property real expandedNaturalHeight:
-      expandedVisibleRowCount <= Shell.Theme.workspaceGridMinimumRows
-      ? Shell.Theme.workspaceGridMinimumHeight
-      : Shell.Theme.workspaceContentPadding * 2
-        + expandedVisibleRowCount * Shell.Theme.workspaceControlSize
-        + (expandedVisibleRowCount - 1) * Shell.Theme.workspaceRowGap
+  readonly property string outputName: screen?.name ?? ""
+  readonly property var screenNames: Quickshell.screens.map(screen => screen.name).sort()
+  readonly property var displayNames: [outputName].concat(screenNames.filter(name => name !== outputName))
+  readonly property var pinnedDisplays: []
+  property var openDisplays: ({})
+  property var dragOpenDisplays: ({})
+  readonly property real expandedNaturalHeight: sections.height
   readonly property real collapsedNaturalHeight: collapsedColumn.children.reduce(
       (height, row) => height + (row.targetHeight ?? 0), 0)
   readonly property real naturalHeight: Shell.Theme.lerp(
@@ -52,6 +47,7 @@ Shell.Card {
   Minimap.DragSession {
     id: dragSession
     parent: root.Window.window?.contentItem ?? root
+    onActiveChanged: if (!active) root.dragOpenDisplays = ({})
   }
 
   function windowIndex(workspaceId, items, index) {
@@ -63,26 +59,22 @@ Shell.Card {
         && compact >= dragSession.destination.slot ? 1 : 0);
   }
 
-  function rowOffset(workspaceId, number) {
+  function rowOffset(workspaceId, number, outputName) {
     if (!dragSession.active || dragSession.windowDrag || number < 1)
       return 0;
     const source = dragSession.source;
     if (source.workspaceId === workspaceId)
       return dragSession.rowOffset;
+    if (source.outputName !== outputName)
+      return 0;
     const target = dragSession.destination?.number ?? source.number;
     if (number > source.number && number <= target) return -Shell.Theme.workspaceRowPitch;
     if (number < source.number && number >= target) return Shell.Theme.workspaceRowPitch;
     return 0;
   }
 
-  function numberedWorkspaceCount() {
-    let count = 0;
-    for (let i = 0; i < Shell.NiriMsg.workspaceRows.count; i++) {
-      const row = Shell.NiriMsg.workspaceRows.get(i);
-      if (!root.screen || row.outputName === "" || row.outputName === root.screen.name)
-        count = Math.max(count, row.sidebarWorkspaceNumber);
-    }
-    return count;
+  function setDisplayOpen(name, open) {
+    openDisplays = Object.assign({}, openDisplays, {[name]: open});
   }
   width: Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
       Shell.Theme.sidebarCardCollapsedWidth, widthProgress)
@@ -115,217 +107,477 @@ Shell.Card {
     }
 
     Column {
-      id: expandedColumn
-      // Own the complete screen-edge rail as part of every row. This keeps
-      // pointer delivery inside the delegate instead of depending on an
-      // out-of-bounds child to receive the grab.
-      x: 0
-      y: Shell.Theme.workspaceContentPadding
+      id: sections
       width: expandedLayer.width
-      spacing: Shell.Theme.workspaceRowGap
 
       Repeater {
-        model: Shell.NiriMsg.workspaceRows
+        model: root.displayNames
 
         delegate: Item {
-          id: expandedWorkspace
+          id: section
 
           required property int index
-          required property var model
+          required property string modelData
 
-          readonly property bool matchesOutput: expandedWorkspace.model.outputName === ""
-              || !root.screen
-              || expandedWorkspace.model.outputName === root.screen.name
-          readonly property var windowItems: {
-            try {
-              return JSON.parse(expandedWorkspace.model.windowsJson || "[]");
-            } catch (e) {
-              return [];
+          readonly property bool own: index === 0
+          readonly property bool header: !own || root.pinnedDisplays.length > 0
+          readonly property bool shown: own || root.pinnedDisplays.includes(modelData)
+              || (dragSession.active && dragSession.windowDrag)
+          readonly property bool open: !header || (root.openDisplays[modelData] ?? own)
+              || !!root.dragOpenDisplays[modelData]
+          property real shownProgress: shown ? 1 : 0
+          property real openProgress: open ? 1 : 0
+          readonly property int visibleRowCount: expandedColumn.height > 0
+              ? Math.round((expandedColumn.height + Shell.Theme.workspaceRowGap)
+                           / Shell.Theme.workspaceRowPitch)
+              : 0
+          readonly property int renderedRowCount: Math.max(
+              Shell.Theme.workspaceGridMinimumRows, visibleRowCount)
+          readonly property real gridHeight:
+              visibleRowCount <= Shell.Theme.workspaceGridMinimumRows
+              ? Shell.Theme.workspaceGridMinimumHeight
+              : Shell.Theme.workspaceContentPadding * 2
+                + visibleRowCount * Shell.Theme.workspaceControlSize
+                + (visibleRowCount - 1) * Shell.Theme.workspaceRowGap
+
+          function matches(outputName) {
+            return outputName === modelData || (own && (outputName === "" || !root.screen));
+          }
+
+          function numberedWorkspaceCount() {
+            let count = 0;
+            for (let i = 0; i < Shell.NiriMsg.workspaceRows.count; i++) {
+              const row = Shell.NiriMsg.workspaceRows.get(i);
+              if (matches(row.outputName))
+                count = Math.max(count, row.sidebarWorkspaceNumber);
             }
-          }
-          readonly property var activeWindowId: model.activeWindowId
-          property int windowStart: 0
-          property var firstWindowId: null
-
-          onWindowItemsChanged: Qt.callLater(updateWindowStart)
-          onActiveWindowIdChanged: Qt.callLater(updateWindowStart)
-
-          Connections {
-            target: dragSession
-            function onActiveChanged() {
-              if (!dragSession.active) Qt.callLater(expandedWorkspace.updateWindowStart);
-            }
+            return count;
           }
 
-          function updateWindowStart() {
-            if (dragSession.windowDrag) return;
-            const columns = Shell.Theme.workspaceGridColumns;
-            // Preserve the first icon when windows before it close or move.
-            const first = windowItems.findIndex(w => w.winId === firstWindowId);
-            let start = first < 0 ? windowStart : first;
-            const active = windowItems.findIndex(w => w.winId === activeWindowId);
-            if (active >= 0)
-              start = Math.max(active - columns + 1, Math.min(start, active));
-            windowStart = Math.max(0, Math.min(start, windowItems.length - columns));
-            firstWindowId = windowItems[windowStart]?.winId ?? null;
-          }
+          onShownChanged: if (!shown) root.setDisplayOpen(modelData, false)
 
-          readonly property int carouselSlotCount: Math.max(
-              Shell.Theme.workspaceGridColumns, windowItems.length + 1)
-          readonly property int workspaceNumber:
-              Number(expandedWorkspace.model.sidebarWorkspaceNumber) || 0
-          readonly property bool dragTarget: dragSession.windowDrag
-              && dragSession.destination?.workspaceId === Number(model.workspaceId)
-          readonly property int remainingWindows: windowItems.filter(w =>
-              !dragSession.windowDrag || w.winId !== dragSession.source.windowData.winId).length
-          property real dragOffset: root.rowOffset(Number(model.workspaceId), workspaceNumber)
-          visible: matchesOutput
-          width: expandedColumn.width
-          height: matchesOutput ? Shell.Theme.workspaceControlSize : 0
-          z: dragSession.source?.kind === "workspace"
-              && dragSession.source.workspaceId === Number(model.workspaceId) ? 20 : 0
-          transform: Translate { y: expandedWorkspace.dragOffset }
-          Behavior on dragOffset {
-            enabled: !dragSession.resetting && !dragSession.committing
-                && !(dragSession.held && expandedWorkspace.z === 20)
-            Shell.HoverAnimation { duration: Shell.Theme.workspaceDragSnapDuration }
-          }
+          visible: shownProgress > 0
+          width: sections.width
+          height: shownProgress * (header
+              ? Shell.Theme.lerp(40, 28 + gridHeight, openProgress) : gridHeight)
+          Behavior on shownProgress { Shell.Motion { duration: 220 } }
+          Behavior on openProgress { Shell.Motion { duration: 220 } }
+
           Rectangle {
-            x: Shell.Theme.workspaceActiveIndicatorInset - expandedLayer.x
-            y: -Shell.Theme.workspaceRowGap / 2
-            width: root.width - Shell.Theme.workspaceActiveIndicatorInset * 2
-            height: Shell.Theme.workspaceRowPitch
-            radius: 10
-            color: expandedWorkspace.model.isActive || expandedWorkspace.dragTarget
-                ? Shell.Theme.workspaceActiveIndicatorColor
-                : Qt.rgba(Shell.Theme.workspaceActiveIndicatorColor.r,
-                          Shell.Theme.workspaceActiveIndicatorColor.g,
-                          Shell.Theme.workspaceActiveIndicatorColor.b, 0)
-
-            Behavior on color {
-              ColorAnimation {
-                duration: Shell.Theme.sidebarWorkspaceSwitchDuration
-                easing.type: Easing.OutCubic
-              }
-            }
+            visible: !section.own && root.collapseProgress === 0
+            x: 12 - expandedLayer.x
+            y: -1
+            width: Shell.Theme.sidebarCardExpandedWidth - 24
+            height: 1
+            color: Shell.Theme.sidebarDivider
           }
-
-          MouseArea {
-            x: -expandedLayer.x
-            y: -Shell.Theme.workspaceRowGap / 2
-            width: Shell.Theme.sidebarCardExpandedWidth
-            height: Shell.Theme.workspaceRowPitch
-            acceptedButtons: Qt.LeftButton
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.focusRequested(
-                expandedWorkspace.model.workspaceIndex)
-          }
-
-          HoverHandler { id: rowHover; enabled: expandedLayer.enabled }
 
           Item {
-            id: windowViewport
-            x: Shell.Theme.lerp(Shell.Theme.workspaceContentPadding, 8, root.widthProgress) - expandedLayer.x
-            width: Shell.Theme.workspaceGridColumns * Shell.Theme.workspaceControlSize
-                + (Shell.Theme.workspaceGridColumns - 1)
-                  * Shell.Theme.workspaceControlGap
-            height: parent.height
-            clip: true
+            id: displayHeader
+            readonly property bool highlighted: displayHover.hovered || displayDrop.containsDrag
+            visible: section.header && root.collapseProgress === 0
+            x: -expandedLayer.x
+            width: Shell.Theme.sidebarCardExpandedWidth
+            height: section.open ? 28 : 40
 
-            Item {
-              id: windowCarousel
-              x: -expandedWorkspace.windowStart
-                  * Shell.Theme.workspaceControlPitch * (1 - root.widthProgress)
-              width: expandedWorkspace.carouselSlotCount
-                  * Shell.Theme.workspaceControlSize
-                  + (expandedWorkspace.carouselSlotCount - 1)
-                    * Shell.Theme.workspaceControlGap
-              height: parent.height
+            FontMetrics {
+              id: displayMetrics
+              font: displayName.font
+            }
 
-              Behavior on x { enabled: root.collapseProgress === 0; Shell.Motion { duration: 220 } }
+            Text {
+              id: displayName
+              x: 12
+              y: 15 + displayMetrics.capitalHeight - baselineOffset
+              text: "Display " + (root.screenNames.indexOf(section.modelData) + 1)
+              color: Shell.Theme.sidebarForeground
+              opacity: displayHeader.highlighted ? 1 : 0.7
+              font.family: Shell.Theme.fontFamily
+              font.weight: Font.Medium
+              font.pixelSize: 13
+            }
+
+            Image {
+              x: 128
+              y: 12
+              width: 16
+              height: 16
+              source: "../assets/appearance/chevron.svg"
+              rotation: section.open ? 180 : 0
+            }
+
+            HoverHandler { id: displayHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.setDisplayOpen(section.modelData, !section.open) }
+            DropArea {
+              id: displayDrop
+              anchors.fill: parent
+              keys: ["pond-window"]
+              onEntered: root.dragOpenDisplays = Object.assign({}, root.dragOpenDisplays, {[section.modelData]: true})
+            }
+          }
+
+          Item {
+            id: sectionBody
+            y: section.header ? 28 : 0
+            width: parent.width
+            height: section.shownProgress * section.openProgress * section.gridHeight
+            clip: section.openProgress < 1 || section.shownProgress < 1
+            enabled: section.open && section.shown
+
+            Column {
+              id: expandedColumn
+              // Own the complete screen-edge rail as part of every row. This keeps
+              // pointer delivery inside the delegate instead of depending on an
+              // out-of-bounds child to receive the grab.
+              x: 0
+              y: Shell.Theme.workspaceContentPadding
+              width: expandedLayer.width
+              spacing: Shell.Theme.workspaceRowGap
 
               Repeater {
-                // Keep every window instantiated as the displayed range slides.
-                model: expandedWorkspace.carouselSlotCount
+                model: Shell.NiriMsg.workspaceRows
 
                 delegate: Item {
-                  id: workspaceSlot
+                  id: expandedWorkspace
 
                   required property int index
+                  required property var model
 
-                  readonly property bool hasWindow:
-                      index < expandedWorkspace.windowItems.length
-                  readonly property bool addSlot: index === expandedWorkspace.windowItems.length
-                  readonly property bool plusRevealed: addSlot && root.collapseProgress === 0
-                      && expandedWorkspace.matchesOutput && !dragSession.active && (rowHover.hovered
-                          || (!expandedWorkspace.model.outputHasWindows && expandedWorkspace.model.isCreationRow))
-                  readonly property var windowData: hasWindow
-                      ? expandedWorkspace.windowItems[index] : ({})
-                  readonly property bool emptyWorkspaceActive: index === 0
-                      && expandedWorkspace.windowItems.length === 0
-                      && expandedWorkspace.model.isActive
-                  readonly property int visualIndex: root.windowIndex(Number(expandedWorkspace.model.workspaceId),
-                      expandedWorkspace.windowItems, index)
-                  readonly property bool translucentDropTarget: Shell.Theme.translucent && expandedWorkspace.dragTarget
-                      && visualIndex === dragSession.destination?.slot
+                  readonly property bool matchesOutput:
+                      section.matches(expandedWorkspace.model.outputName)
+                  readonly property var windowItems: {
+                    try {
+                      return JSON.parse(expandedWorkspace.model.windowsJson || "[]");
+                    } catch (e) {
+                      return [];
+                    }
+                  }
+                  readonly property var activeWindowId: model.activeWindowId
+                  property int windowStart: 0
+                  property var firstWindowId: null
 
-                  visible: root.collapseProgress === 0 || (index >= expandedWorkspace.windowStart
-                      && index < expandedWorkspace.windowStart + Shell.Theme.workspaceGridColumns)
-                  x: visualIndex * Shell.Theme.workspaceControlPitch * (1 - root.widthProgress)
-                  width: Shell.Theme.lerp(Shell.Theme.workspaceControlSize,
-                      Shell.Theme.workspaceCollapsedControlSize, root.widthProgress)
-                  height: width
-                  Behavior on x {
-                    enabled: root.collapseProgress === 0 && workspaceSlot.hasWindow && !dragSession.resetting && !dragSession.committing
+                  onWindowItemsChanged: Qt.callLater(updateWindowStart)
+                  onActiveWindowIdChanged: Qt.callLater(updateWindowStart)
+
+                  Connections {
+                    target: dragSession
+                    function onActiveChanged() {
+                      if (!dragSession.active) Qt.callLater(expandedWorkspace.updateWindowStart);
+                    }
+                  }
+
+                  function updateWindowStart() {
+                    if (dragSession.windowDrag) return;
+                    const columns = Shell.Theme.workspaceGridColumns;
+                    // Preserve the first icon when windows before it close or move.
+                    const first = windowItems.findIndex(w => w.winId === firstWindowId);
+                    let start = first < 0 ? windowStart : first;
+                    const active = windowItems.findIndex(w => w.winId === activeWindowId);
+                    if (active >= 0)
+                      start = Math.max(active - columns + 1, Math.min(start, active));
+                    windowStart = Math.max(0, Math.min(start, windowItems.length - columns));
+                    firstWindowId = windowItems[windowStart]?.winId ?? null;
+                  }
+
+                  readonly property int carouselSlotCount: Math.max(
+                      Shell.Theme.workspaceGridColumns, windowItems.length + 1)
+                  readonly property int workspaceNumber:
+                      Number(expandedWorkspace.model.sidebarWorkspaceNumber) || 0
+                  readonly property bool dragTarget: dragSession.windowDrag
+                      && dragSession.destination?.workspaceId === Number(model.workspaceId)
+                  readonly property int remainingWindows: windowItems.filter(w =>
+                      !dragSession.windowDrag || w.winId !== dragSession.source.windowData.winId).length
+                  property real dragOffset: root.rowOffset(Number(model.workspaceId), workspaceNumber, model.outputName)
+                  visible: matchesOutput
+                  width: expandedColumn.width
+                  height: matchesOutput ? Shell.Theme.workspaceControlSize : 0
+                  z: dragSession.source?.kind === "workspace"
+                      && dragSession.source.workspaceId === Number(model.workspaceId) ? 20 : 0
+                  transform: Translate { y: expandedWorkspace.dragOffset }
+                  Behavior on dragOffset {
+                    enabled: !dragSession.resetting && !dragSession.committing
+                        && !(dragSession.held && expandedWorkspace.z === 20)
                     Shell.HoverAnimation { duration: Shell.Theme.workspaceDragSnapDuration }
                   }
-
                   Rectangle {
-                    anchors.fill: parent
-                    visible: workspaceSlot.emptyWorkspaceActive && !workspaceSlot.translucentDropTarget
-                    radius: width / 2
-                    color: Shell.Theme.workspaceLauncherActive
-                    border.color: Shell.Theme.colors.workspaceActiveRing
-                    border.width: Shell.Theme.sidebarStrokeWidth
-                    antialiasing: true
+                    x: Shell.Theme.workspaceActiveIndicatorInset - expandedLayer.x
+                    y: -Shell.Theme.workspaceRowGap / 2
+                    width: root.width - Shell.Theme.workspaceActiveIndicatorInset * 2
+                    height: Shell.Theme.workspaceRowPitch
+                    radius: 10
+                    color: expandedWorkspace.model.isActive || expandedWorkspace.dragTarget
+                        ? Shell.Theme.workspaceActiveIndicatorColor
+                        : Qt.rgba(Shell.Theme.workspaceActiveIndicatorColor.r,
+                                  Shell.Theme.workspaceActiveIndicatorColor.g,
+                                  Shell.Theme.workspaceActiveIndicatorColor.b, 0)
+
+                    Behavior on color {
+                      ColorAnimation {
+                        duration: Shell.Theme.sidebarWorkspaceSwitchDuration
+                        easing.type: Easing.OutCubic
+                      }
+                    }
                   }
 
-                  Rectangle {
-                    anchors.centerIn: parent
-                    visible: root.collapseProgress === 0 && !workspaceSlot.hasWindow && !workspaceSlot.emptyWorkspaceActive
-                        && (!dragSession.active || Shell.Theme.translucent) && !workspaceSlot.translucentDropTarget
-                    width: Shell.Theme.workspacePlaceholderDotSize
-                    height: Shell.Theme.workspacePlaceholderDotSize
-                    radius: width / 2
-                    color: Shell.Theme.workspacePlaceholderColor
-                    opacity: workspaceSlot.plusRevealed ? 0 : 1
-                    Behavior on opacity { Shell.HoverAnimation {} }
+                  MouseArea {
+                    x: -expandedLayer.x
+                    y: -Shell.Theme.workspaceRowGap / 2
+                    width: Shell.Theme.sidebarCardExpandedWidth
+                    height: Shell.Theme.workspaceRowPitch
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.focusRequested(
+                        Number(expandedWorkspace.model.workspaceId))
                   }
 
-                  Minimap.WindowIcon {
-                    id: windowIcon
-                    anchors.fill: parent
-                    visible: workspaceSlot.hasWindow
-                    opacity: dragSession.windowDrag
-                        && dragSession.source.windowData.winId === workspaceSlot.windowData.winId ? 0 : 1
-                    controlSize: workspaceSlot.width
-                    windowData: workspaceSlot.windowData
-                    onActivated: windowId => root.windowRequested(windowId)
+                  HoverHandler { id: rowHover; enabled: expandedLayer.enabled }
 
+                  Item {
+                    id: windowViewport
+                    x: Shell.Theme.lerp(Shell.Theme.workspaceContentPadding, 8, root.widthProgress) - expandedLayer.x
+                    width: Shell.Theme.workspaceGridColumns * Shell.Theme.workspaceControlSize
+                        + (Shell.Theme.workspaceGridColumns - 1)
+                          * Shell.Theme.workspaceControlGap
+                    height: parent.height
+                    clip: true
+
+                    Item {
+                      id: windowCarousel
+                      x: -expandedWorkspace.windowStart
+                          * Shell.Theme.workspaceControlPitch * (1 - root.widthProgress)
+                      width: expandedWorkspace.carouselSlotCount
+                          * Shell.Theme.workspaceControlSize
+                          + (expandedWorkspace.carouselSlotCount - 1)
+                            * Shell.Theme.workspaceControlGap
+                      height: parent.height
+
+                      Behavior on x { enabled: root.collapseProgress === 0; Shell.Motion { duration: 220 } }
+
+                      Repeater {
+                        // Keep every window instantiated as the displayed range slides.
+                        model: expandedWorkspace.carouselSlotCount
+
+                        delegate: Item {
+                          id: workspaceSlot
+
+                          required property int index
+
+                          readonly property bool hasWindow:
+                              index < expandedWorkspace.windowItems.length
+                          readonly property bool addSlot: index === expandedWorkspace.windowItems.length
+                          readonly property bool plusRevealed: addSlot && root.collapseProgress === 0
+                              && expandedWorkspace.matchesOutput && !dragSession.active && (rowHover.hovered
+                                  || (!expandedWorkspace.model.outputHasWindows && expandedWorkspace.model.isCreationRow))
+                          readonly property var windowData: hasWindow
+                              ? expandedWorkspace.windowItems[index] : ({})
+                          readonly property bool emptyWorkspaceActive: index === 0
+                              && expandedWorkspace.windowItems.length === 0
+                              && expandedWorkspace.model.isActive
+                          readonly property int visualIndex: root.windowIndex(Number(expandedWorkspace.model.workspaceId),
+                              expandedWorkspace.windowItems, index)
+                          readonly property bool translucentDropTarget: Shell.Theme.translucent && expandedWorkspace.dragTarget
+                              && visualIndex === dragSession.destination?.slot
+
+                          visible: root.collapseProgress === 0 || (index >= expandedWorkspace.windowStart
+                              && index < expandedWorkspace.windowStart + Shell.Theme.workspaceGridColumns)
+                          x: visualIndex * Shell.Theme.workspaceControlPitch * (1 - root.widthProgress)
+                          width: Shell.Theme.lerp(Shell.Theme.workspaceControlSize,
+                              Shell.Theme.workspaceCollapsedControlSize, root.widthProgress)
+                          height: width
+                          Behavior on x {
+                            enabled: root.collapseProgress === 0 && workspaceSlot.hasWindow && !dragSession.resetting && !dragSession.committing
+                            Shell.HoverAnimation { duration: Shell.Theme.workspaceDragSnapDuration }
+                          }
+
+                          Rectangle {
+                            anchors.fill: parent
+                            visible: workspaceSlot.emptyWorkspaceActive && !workspaceSlot.translucentDropTarget
+                            radius: width / 2
+                            color: Shell.Theme.workspaceLauncherActive
+                            border.color: Shell.Theme.colors.workspaceActiveRing
+                            border.width: Shell.Theme.sidebarStrokeWidth
+                            antialiasing: true
+                          }
+
+                          Rectangle {
+                            anchors.centerIn: parent
+                            visible: root.collapseProgress === 0 && !workspaceSlot.hasWindow && !workspaceSlot.emptyWorkspaceActive
+                                && (!dragSession.active || Shell.Theme.translucent) && !workspaceSlot.translucentDropTarget
+                            width: Shell.Theme.workspacePlaceholderDotSize
+                            height: Shell.Theme.workspacePlaceholderDotSize
+                            radius: width / 2
+                            color: Shell.Theme.workspacePlaceholderColor
+                            opacity: workspaceSlot.plusRevealed ? 0 : 1
+                            Behavior on opacity { Shell.HoverAnimation {} }
+                          }
+
+                          Minimap.WindowIcon {
+                            id: windowIcon
+                            anchors.fill: parent
+                            visible: workspaceSlot.hasWindow
+                            opacity: dragSession.windowDrag
+                                && dragSession.source.windowData.winId === workspaceSlot.windowData.winId ? 0 : 1
+                            controlSize: workspaceSlot.width
+                            windowData: workspaceSlot.windowData
+                            onActivated: windowId => root.windowRequested(windowId)
+
+                            DragHandler {
+                              id: windowDrag
+                              target: null
+                              enabled: expandedLayer.enabled && workspaceSlot.hasWindow
+                                  && (!dragSession.active || active)
+                              acceptedButtons: Qt.LeftButton
+                              dragThreshold: 6
+                              cursorShape: active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                              onActiveChanged: {
+                                if (active) dragSession.begin({ kind: "window",
+                                    windowData: Object.assign({}, workspaceSlot.windowData),
+                                    slot: workspaceSlot.index,
+                                    workspaceId: Number(expandedWorkspace.model.workspaceId) },
+                                    windowIcon, centroid.scenePressPosition, centroid.scenePosition);
+                                else dragSession.release();
+                              }
+                              onCentroidChanged: if (active) dragSession.move(centroid.scenePosition)
+                              onCanceled: dragSession.cancel()
+                            }
+                          }
+
+                          Minimap.PlusButton {
+                            anchors.fill: parent
+                            revealed: workspaceSlot.plusRevealed
+                            enabled: expandedLayer.enabled && !dragSession.active
+                            onActivated: root.addRequested(Number(expandedWorkspace.model.workspaceId))
+                          }
+                        }
+                      }
+
+                      DropArea {
+                        id: windowDrop
+                        parent: sectionBody
+                        readonly property int workspaceId: Number(expandedWorkspace.model.workspaceId)
+                        property int slot: 0
+                        readonly property int lastStart: Math.max(0,
+                            expandedWorkspace.remainingWindows + 1 - Shell.Theme.workspaceGridColumns)
+                        readonly property real viewportX: drag.x - windowViewport.x
+                        readonly property int scrollDirection:
+                            viewportX < 12 && expandedWorkspace.windowStart > 0 ? -1
+                            : viewportX > windowViewport.width - 12 && expandedWorkspace.windowStart < lastStart ? 1 : 0
+                        x: 0
+                        y: expandedColumn.y + expandedWorkspace.y - Shell.Theme.workspaceRowGap / 2
+                        width: expandedWorkspace.width
+                        height: Shell.Theme.workspaceRowPitch
+                        keys: ["pond-window"]
+                        enabled: expandedLayer.enabled && expandedWorkspace.matchesOutput
+                        onEntered: { updateSlot(); dragSession.destination = windowDrop; }
+                        onPositionChanged: updateSlot()
+                        onExited: if (dragSession.held && dragSession.destination === windowDrop) dragSession.destination = null
+                        onDropped: drop => drop.acceptProposedAction()
+                        function updateSlot() {
+                          if (!dragSession.held) return;
+                          slot = Math.max(0, Math.min(expandedWorkspace.remainingWindows,
+                              Math.floor((drag.x - windowViewport.x - windowCarousel.x + Shell.Theme.workspaceControlGap / 2)
+                                         / Shell.Theme.workspaceControlPitch)));
+                        }
+                        function snapPosition() {
+                          return windowViewport.mapToItem(dragSession.parent,
+                              (slot - expandedWorkspace.windowStart) * Shell.Theme.workspaceControlPitch, 0);
+                        }
+
+                        // Scrolling moves the slots beneath a stationary drag pointer.
+                        Connections {
+                          target: windowCarousel
+                          function onXChanged() { if (windowDrop.containsDrag) windowDrop.updateSlot(); }
+                        }
+                        Timer {
+                          interval: 300
+                          repeat: true
+                          running: dragSession.held && windowDrop.containsDrag && windowDrop.scrollDirection !== 0
+                          onTriggered: {
+                            expandedWorkspace.windowStart += windowDrop.scrollDirection;
+                            expandedWorkspace.firstWindowId =
+                                expandedWorkspace.windowItems[expandedWorkspace.windowStart]?.winId ?? null;
+                          }
+                        }
+                      }
+
+                      Shape {
+                        visible: expandedWorkspace.dragTarget
+                        x: (dragSession.destination?.slot ?? 0) * Shell.Theme.workspaceControlPitch
+                        width: Shell.Theme.workspaceControlSize
+                        height: width
+                        antialiasing: true
+                        Behavior on x { Shell.HoverAnimation { duration: Shell.Theme.workspaceDragSnapDuration } }
+                        ShapePath {
+                          strokeColor: Shell.Theme.colors.workspaceDropStroke
+                          strokeWidth: 1
+                          strokeStyle: Shell.Theme.translucent ? ShapePath.SolidLine : ShapePath.DashLine
+                          dashPattern: [3, 3]
+                          capStyle: ShapePath.RoundCap
+                          fillColor: Shell.Theme.workspaceDropFill
+                          PathRectangle { x: 0.5; y: 0.5; width: 39; height: 39; radius: 20 }
+                        }
+                      }
+                    }
+                  }
+
+                  Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    z: 30
+                    width: 20
+                    height: Shell.Theme.workspaceRowPitch
+                    visible: root.workspaceNumbersRevealed && expandedWorkspace.workspaceNumber > 0
+                    Rectangle {
+                      x: 3
+                      anchors.verticalCenter: parent.verticalCenter
+                      width: 14
+                      height: 20
+                      radius: 10
+                      color: numberPointer.containsMouse || numberPointer.pressed
+                          || (Shell.Theme.translucent && dragSession.active && dragSession.windowDrag)
+                          ? Shell.Theme.workspaceNumberDragBackground : Shell.Theme.workspaceNumberBackground
+                      antialiasing: true
+                      Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                      Text {
+                        anchors.fill: parent
+                        visible: !numberPointer.containsMouse && !workspaceDrag.active
+                        text: expandedWorkspace.workspaceNumber
+                        color: Shell.Theme.colors.workspaceNumberText
+                        font.family: Shell.Theme.plexFontFamily
+                        font.weight: Font.Medium
+                        font.pixelSize: 11
+                        font.letterSpacing: 0.11
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                      }
+                      Image {
+                        anchors.centerIn: parent
+                        width: 2
+                        height: 10
+                        visible: numberPointer.containsMouse || workspaceDrag.active
+                        source: "../assets/navigation/drag-handle.svg"
+                      }
+                    }
+                    MouseArea {
+                      id: numberPointer
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: workspaceDrag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                      onClicked: root.focusRequested(Number(expandedWorkspace.model.workspaceId))
+                    }
                     DragHandler {
-                      id: windowDrag
+                      id: workspaceDrag
                       target: null
-                      enabled: expandedLayer.enabled && workspaceSlot.hasWindow
-                          && (!dragSession.active || active)
+                      enabled: expandedLayer.enabled && (!dragSession.active || active)
                       acceptedButtons: Qt.LeftButton
                       dragThreshold: 6
-                      cursorShape: active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                      xAxis.enabled: false
                       onActiveChanged: {
-                        if (active) dragSession.begin({ kind: "window",
-                            windowData: Object.assign({}, workspaceSlot.windowData),
-                            slot: workspaceSlot.index,
-                            workspaceId: Number(expandedWorkspace.model.workspaceId) },
-                            windowIcon, centroid.scenePressPosition, centroid.scenePosition);
+                        if (active) dragSession.begin({ kind: "workspace",
+                            workspaceId: Number(expandedWorkspace.model.workspaceId),
+                            number: expandedWorkspace.workspaceNumber,
+                            count: section.numberedWorkspaceCount(),
+                            outputName: expandedWorkspace.model.outputName }, expandedWorkspace,
+                            centroid.scenePressPosition, centroid.scenePosition);
                         else dragSession.release();
                       }
                       onCentroidChanged: if (active) dragSession.move(centroid.scenePosition)
@@ -333,199 +585,61 @@ Shell.Card {
                     }
                   }
 
-                  Minimap.PlusButton {
-                    anchors.fill: parent
-                    revealed: workspaceSlot.plusRevealed
-                    enabled: expandedLayer.enabled && !dragSession.active
-                    onActivated: root.addRequested(Number(expandedWorkspace.model.workspaceId))
+                  DropArea {
+                    id: workspaceDrop
+                    parent: sectionBody
+                    readonly property int workspaceId: Number(expandedWorkspace.model.workspaceId)
+                    readonly property int number: expandedWorkspace.workspaceNumber
+                    x: 0
+                    y: expandedColumn.y + expandedWorkspace.y - Shell.Theme.workspaceRowGap / 2
+                    width: 20
+                    height: Shell.Theme.workspaceRowPitch
+                    keys: ["pond-workspace"]
+                    enabled: expandedLayer.enabled && number > 0 && expandedWorkspace.matchesOutput
+                    onEntered: dragSession.destination = workspaceDrop
+                    onExited: if (dragSession.held && dragSession.destination === workspaceDrop) dragSession.destination = null
+                    onDropped: drop => drop.acceptProposedAction()
+                    function snapPosition() {
+                      return expandedColumn.mapToItem(dragSession.parent, 0, expandedWorkspace.y);
+                    }
                   }
                 }
               }
+            }
 
-              DropArea {
-                id: windowDrop
-                parent: expandedLayer
-                readonly property int workspaceId: Number(expandedWorkspace.model.workspaceId)
-                property int slot: 0
-                readonly property int lastStart: Math.max(0,
-                    expandedWorkspace.remainingWindows + 1 - Shell.Theme.workspaceGridColumns)
-                readonly property real viewportX: drag.x - windowViewport.x
-                readonly property int scrollDirection:
-                    viewportX < 12 && expandedWorkspace.windowStart > 0 ? -1
-                    : viewportX > windowViewport.width - 12 && expandedWorkspace.windowStart < lastStart ? 1 : 0
-                x: 0
-                y: expandedColumn.y + expandedWorkspace.y - Shell.Theme.workspaceRowGap / 2
-                width: expandedWorkspace.width
-                height: Shell.Theme.workspaceRowPitch
-                keys: ["pond-window"]
-                enabled: expandedLayer.enabled && expandedWorkspace.matchesOutput
-                onEntered: { updateSlot(); dragSession.destination = windowDrop; }
-                onPositionChanged: updateSlot()
-                onExited: if (dragSession.held && dragSession.destination === windowDrop) dragSession.destination = null
-                onDropped: drop => drop.acceptProposedAction()
-                function updateSlot() {
-                  if (!dragSession.held) return;
-                  slot = Math.max(0, Math.min(expandedWorkspace.remainingWindows,
-                      Math.floor((drag.x - windowViewport.x - windowCarousel.x + Shell.Theme.workspaceControlGap / 2)
-                                 / Shell.Theme.workspaceControlPitch)));
-                }
-                function snapPosition() {
-                  return windowViewport.mapToItem(dragSession.parent,
-                      (slot - expandedWorkspace.windowStart) * Shell.Theme.workspaceControlPitch, 0);
-                }
+            Column {
+              visible: root.collapseProgress === 0
+              x: Shell.Theme.workspaceContentPadding - expandedLayer.x
+              y: Shell.Theme.workspaceContentPadding
+                  + section.visibleRowCount * Shell.Theme.workspaceRowPitch
+              spacing: Shell.Theme.workspaceRowGap
 
-                // Scrolling moves the slots beneath a stationary drag pointer.
-                Connections {
-                  target: windowCarousel
-                  function onXChanged() { if (windowDrop.containsDrag) windowDrop.updateSlot(); }
-                }
-                Timer {
-                  interval: 300
-                  repeat: true
-                  running: dragSession.held && windowDrop.containsDrag && windowDrop.scrollDirection !== 0
-                  onTriggered: {
-                    expandedWorkspace.windowStart += windowDrop.scrollDirection;
-                    expandedWorkspace.firstWindowId =
-                        expandedWorkspace.windowItems[expandedWorkspace.windowStart]?.winId ?? null;
+              Repeater {
+                model: Math.max(0, section.renderedRowCount
+                                - section.visibleRowCount)
+
+                delegate: Row {
+                  required property int index
+                  spacing: Shell.Theme.workspaceControlGap
+
+                  Repeater {
+                    model: Shell.Theme.workspaceGridColumns
+
+                    delegate: Item {
+                      required property int index
+                      width: Shell.Theme.workspaceControlSize
+                      height: Shell.Theme.workspaceControlSize
+
+                      Rectangle {
+                        anchors.centerIn: parent
+                        width: Shell.Theme.workspacePlaceholderDotSize
+                        height: Shell.Theme.workspacePlaceholderDotSize
+                        radius: width / 2
+                        color: Shell.Theme.workspacePlaceholderColor
+                      }
+                    }
                   }
                 }
-              }
-
-              Shape {
-                visible: expandedWorkspace.dragTarget
-                x: (dragSession.destination?.slot ?? 0) * Shell.Theme.workspaceControlPitch
-                width: Shell.Theme.workspaceControlSize
-                height: width
-                antialiasing: true
-                Behavior on x { Shell.HoverAnimation { duration: Shell.Theme.workspaceDragSnapDuration } }
-                ShapePath {
-                  strokeColor: Shell.Theme.colors.workspaceDropStroke
-                  strokeWidth: 1
-                  strokeStyle: Shell.Theme.translucent ? ShapePath.SolidLine : ShapePath.DashLine
-                  dashPattern: [3, 3]
-                  capStyle: ShapePath.RoundCap
-                  fillColor: Shell.Theme.workspaceDropFill
-                  PathRectangle { x: 0.5; y: 0.5; width: 39; height: 39; radius: 20 }
-                }
-              }
-            }
-          }
-
-          Item {
-            anchors.verticalCenter: parent.verticalCenter
-            z: 30
-            width: 20
-            height: Shell.Theme.workspaceRowPitch
-            visible: root.workspaceNumbersRevealed && expandedWorkspace.workspaceNumber > 0
-            Rectangle {
-              x: 3
-              anchors.verticalCenter: parent.verticalCenter
-              width: 14
-              height: 20
-              radius: 10
-              color: numberPointer.containsMouse || numberPointer.pressed
-                  || (Shell.Theme.translucent && dragSession.active && dragSession.windowDrag)
-                  ? Shell.Theme.workspaceNumberDragBackground : Shell.Theme.workspaceNumberBackground
-              antialiasing: true
-              Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
-              Text {
-                anchors.fill: parent
-                visible: !numberPointer.containsMouse && !workspaceDrag.active
-                text: expandedWorkspace.workspaceNumber
-                color: Shell.Theme.colors.workspaceNumberText
-                font.family: Shell.Theme.plexFontFamily
-                font.weight: Font.Medium
-                font.pixelSize: 11
-                font.letterSpacing: 0.11
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-              }
-              Image {
-                anchors.centerIn: parent
-                width: 2
-                height: 10
-                visible: numberPointer.containsMouse || workspaceDrag.active
-                source: "../assets/navigation/drag-handle.svg"
-              }
-            }
-            MouseArea {
-              id: numberPointer
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: workspaceDrag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-              onClicked: root.focusRequested(expandedWorkspace.model.workspaceIndex)
-            }
-            DragHandler {
-              id: workspaceDrag
-              target: null
-              enabled: expandedLayer.enabled && (!dragSession.active || active)
-              acceptedButtons: Qt.LeftButton
-              dragThreshold: 6
-              xAxis.enabled: false
-              onActiveChanged: {
-                if (active) dragSession.begin({ kind: "workspace",
-                    workspaceId: Number(expandedWorkspace.model.workspaceId),
-                    number: expandedWorkspace.workspaceNumber,
-                    count: root.numberedWorkspaceCount() }, expandedWorkspace,
-                    centroid.scenePressPosition, centroid.scenePosition);
-                else dragSession.release();
-              }
-              onCentroidChanged: if (active) dragSession.move(centroid.scenePosition)
-              onCanceled: dragSession.cancel()
-            }
-          }
-
-          DropArea {
-            id: workspaceDrop
-            parent: expandedLayer
-            readonly property int workspaceId: Number(expandedWorkspace.model.workspaceId)
-            readonly property int number: expandedWorkspace.workspaceNumber
-            x: 0
-            y: expandedColumn.y + expandedWorkspace.y - Shell.Theme.workspaceRowGap / 2
-            width: 20
-            height: Shell.Theme.workspaceRowPitch
-            keys: ["pond-workspace"]
-            enabled: expandedLayer.enabled && number > 0 && expandedWorkspace.matchesOutput
-            onEntered: dragSession.destination = workspaceDrop
-            onExited: if (dragSession.held && dragSession.destination === workspaceDrop) dragSession.destination = null
-            onDropped: drop => drop.acceptProposedAction()
-            function snapPosition() {
-              return expandedColumn.mapToItem(dragSession.parent, 0, expandedWorkspace.y);
-            }
-          }
-        }
-      }
-    }
-
-    Column {
-      visible: root.collapseProgress === 0
-      x: Shell.Theme.workspaceContentPadding - expandedLayer.x
-      y: Shell.Theme.workspaceContentPadding
-          + root.expandedVisibleRowCount * Shell.Theme.workspaceRowPitch
-      spacing: Shell.Theme.workspaceRowGap
-
-      Repeater {
-        model: Math.max(0, root.expandedRenderedRowCount
-                        - root.expandedVisibleRowCount)
-
-        delegate: Row {
-          required property int index
-          spacing: Shell.Theme.workspaceControlGap
-
-          Repeater {
-            model: Shell.Theme.workspaceGridColumns
-
-            delegate: Item {
-              required property int index
-              width: Shell.Theme.workspaceControlSize
-              height: Shell.Theme.workspaceControlSize
-
-              Rectangle {
-                anchors.centerIn: parent
-                width: Shell.Theme.workspacePlaceholderDotSize
-                height: Shell.Theme.workspacePlaceholderDotSize
-                radius: width / 2
-                color: Shell.Theme.workspacePlaceholderColor
               }
             }
           }
@@ -644,7 +758,7 @@ Shell.Card {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.focusRequested(
-                collapsedWorkspace.model.workspaceIndex)
+                Number(collapsedWorkspace.model.workspaceId))
           }
 
           FontMetrics {
