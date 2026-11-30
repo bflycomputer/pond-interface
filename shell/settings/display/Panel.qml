@@ -14,6 +14,7 @@ Settings.Modal {
   property string dropdownField: ""
   property real dropdownCenter: 0
   readonly property var monitor: Display.State.selected
+  readonly property bool multiple: Display.State.monitors.length > 1
   readonly property var rows: {
     const m = monitor;
     if (!m) return [];
@@ -21,7 +22,8 @@ Settings.Modal {
     if (m.scales.length > 1) result.push({key:"scale",title:"Scale",value:m.scale + "x",current:String(m.scale),options:m.scales.map(s=>({label:s+"x",value:String(s)}))});
     if (m.resolutions.some(r=>r.value!==m.width+"x"+m.height)) result.push({key:"resolution",title:"Resolution",value:m.width+" x "+m.height,current:m.width+"x"+m.height,options:m.resolutions});
     if (m.rates.some(r=>r.value!==String(m.refresh))) result.push({key:"refresh",title:"Refresh rate",value:(m.refresh/1000).toFixed(3).replace(/\.?0+$/, "")+" Hz",current:String(m.refresh),options:m.rates});
-    if (m.vrrSupported) result.push({key:"vrr",title:"Adaptive sync",value:m.vrrEnabled?"On":"Off",current:"",options:[]});
+    if (m.vrrSupported) result.push({key:"vrr",title:"Adaptive sync",value:m.vrrEnabled?"On":"Off",current:"",options:[],toggle:true,checked:m.vrrEnabled});
+    if (multiple) result.push({key:"sidebar",title:"Sidebar",value:"",current:"",options:[],toggle:true,checked:Shell.Displays.hasSidebar(m.name)});
     return result;
   }
   readonly property var dropdownRow: rows.find(r=>r.key===dropdownField) || null
@@ -62,7 +64,7 @@ Settings.Modal {
           width: Math.max(20,modelData.logical.width * previewArea.layout.scale - 2 * previewArea.inset)
           height: Math.max(20,modelData.logical.height * previewArea.layout.scale - 2 * previewArea.inset)
           label: modelData.label
-          selected: Display.State.monitors.length > 1 && modelData.name === Display.State.selectedName
+          selected: root.multiple && modelData.name === Display.State.selectedName
           hovered: tileHover.hovered
           activeFocusOnTab: true
           Accessible.role: Accessible.RadioButton; Accessible.name: label + ", " + modelData.name
@@ -83,7 +85,7 @@ Settings.Modal {
     Rectangle {
       objectName: "arrangeDisplays"
       x: 8; y: 233; width: 97; height: 40; radius: 12
-      visible: Display.State.monitors.length > 1
+      visible: root.multiple
       color: arrangeHover.hovered || activeFocus ? Shell.PanelStyle.rowHover : "transparent"
       activeFocusOnTab: visible && enabled
       Accessible.role: Accessible.Button; Accessible.name: "Arrange displays"
@@ -142,12 +144,15 @@ Settings.Modal {
         objectName: "displayField" + modelData.key
         width: fields.width
         title: modelData.title; value: modelData.value
-        toggle: modelData.key === "vrr"; checked: root.monitor ? root.monitor.vrrEnabled : false
+        toggle: !!modelData.toggle; checked: !!modelData.checked
         highlighted: root.dropdownField === modelData.key
         opacity: root.dropdownField && !highlighted ? 0.3 : 1
         enabled: !Display.State.busy && !root.dropdownField
         onClicked: root.openDropdown(modelData, field)
-        onToggled: checked => Display.State.change("vrr",checked ? "on" : "off")
+        onToggled: checked => {
+          if (modelData.key === "sidebar") Shell.Displays.setSidebar(root.monitor.name, checked);
+          else Display.State.change("vrr",checked ? "on" : "off");
+        }
       }
     }
     Text {

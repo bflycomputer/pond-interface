@@ -82,7 +82,7 @@ PanelWindow {
   Connections {
     target: Bluetooth.State
     function onPanelCommand(command, outputName) {
-      if (outputName !== root.screen.name) return;
+      if (Displays.sidebarFor(outputName) !== root.screen.name) return;
       if (command === "close") bluetoothPanel.closeAll();
       else if (command === "toggle" || !bluetoothPanel.opened) root.togglePanel("bluetooth");
     }
@@ -90,7 +90,7 @@ PanelWindow {
   Connections {
     target: Audio.State
     function onKeyboardOutputVolumeChanged(value) {
-      if (NiriMsg.focusedOutputName === "" || root.screen.name === NiriMsg.focusedOutputName)
+      if (NiriMsg.focusedOutputName === "" || root.screen.name === Displays.sidebarFor(NiriMsg.focusedOutputName))
         controls.showKeyboardVolume();
     }
   }

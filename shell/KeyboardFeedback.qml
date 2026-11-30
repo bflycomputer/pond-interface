@@ -19,7 +19,7 @@ Item {
   Connections {
     target: NiriMsg
     function onKeyboardLayoutSwitched() {
-      if (NiriMsg.focusedOutputName !== root.screen.name) return;
+      if (Displays.sidebarFor(NiriMsg.focusedOutputName) !== root.screen.name) return;
       feedback.active = true;
       dismissTimer.restart();
     }

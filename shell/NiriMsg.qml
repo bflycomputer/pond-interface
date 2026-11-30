@@ -229,7 +229,7 @@ Singleton {
       keyboardLayoutSwitched();
       return;
     } else if (ev.ScreenshotCaptured) {
-      Screenshot.State.receive(ev.ScreenshotCaptured.path, focusedOutputName);
+      Screenshot.State.receive(ev.ScreenshotCaptured.path, Displays.sidebarFor(focusedOutputName));
       return;
     } else if (ev.OverviewOpenedOrClosed) {
       overviewOpen = ev.OverviewOpenedOrClosed.is_open;

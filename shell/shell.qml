@@ -94,6 +94,14 @@ ShellRoot {
         dimmed: Theme.translucent
         imageSource: Appearance.State.wallpaperUrl
       }
+      Settings.Window { menuScreen: modelData }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens.filter(screen => Displays.hasSidebar(screen.name))
+    delegate: Scope {
+      required property var modelData
       Sidebar {
         id: sidebar
         screen: modelData
@@ -106,7 +114,6 @@ ShellRoot {
       Battery.Window { bar: sidebar }
       Battery.Notification { bar: sidebar; above: toast }
       PanelDismissWindow { bar: sidebar }
-      Settings.Window { menuScreen: modelData }
     }
   }
 }

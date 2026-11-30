@@ -92,7 +92,7 @@ Singleton {
     if (!live[id]) live[id] = watcher.createObject(root, { notification, notificationId: id });
     live[id].refresh();
     if (!notification.lastGeneration && !panelOpen) {
-      transientOutputName = Shell.NiriMsg.focusedOutputName || Quickshell.screens[0]?.name || "";
+      transientOutputName = Shell.Displays.sidebarFor(Shell.NiriMsg.focusedOutputName);
       transientId = id;
     }
   }

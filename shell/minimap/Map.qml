@@ -25,9 +25,10 @@ Shell.Card {
   readonly property real collapsedOpacity:
       collapseProgress >= 0.56 ? 1 : 0
   readonly property string outputName: screen?.name ?? ""
-  readonly property var screenNames: Quickshell.screens.map(screen => screen.name).sort()
-  readonly property var displayNames: [outputName].concat(screenNames.filter(name => name !== outputName))
-  readonly property var pinnedDisplays: []
+  readonly property var displayNames: [outputName].concat(
+      Shell.Displays.order.filter(name => name !== outputName))
+  readonly property var pinnedDisplays: Shell.Displays.sidebars[0] === outputName
+      ? Shell.Displays.order.filter(name => !Shell.Displays.hasSidebar(name)) : []
   property var openDisplays: ({})
   property var dragOpenDisplays: ({})
   readonly property real expandedNaturalHeight: sections.height
@@ -189,7 +190,7 @@ Shell.Card {
               id: displayName
               x: 12
               y: 15 + displayMetrics.capitalHeight - baselineOffset
-              text: "Display " + (root.screenNames.indexOf(section.modelData) + 1)
+              text: "Display " + Shell.Displays.number(section.modelData)
               color: Shell.Theme.sidebarForeground
               opacity: displayHeader.highlighted ? 1 : 0.7
               font.family: Shell.Theme.fontFamily

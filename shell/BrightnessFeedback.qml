@@ -17,7 +17,7 @@ Item {
   Connections {
     target: Appearance.State
     function onKeyboardBrightnessChanged(outputName, value) {
-      if (outputName !== root.screen.name) return;
+      if (Displays.sidebarFor(outputName) !== root.screen.name) return;
       root.value = value;
       feedback.active = true;
       dismissTimer.restart();
