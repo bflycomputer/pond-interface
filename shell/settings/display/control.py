@@ -20,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kdl import atomic_write, nodes, tokens
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'niri'
+GREETER = Path('/var/lib/pond-greeter/outputs.kdl')
+GREETER_KEYS = ('mode', 'scale', 'transform', 'position', 'focus-at-startup')
 SCALES = (0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2)
 TRANSFORMS = {
     'Normal': 'normal', '90': '90', '180': '180', '270': '270',
@@ -245,6 +247,18 @@ def validate_config(text):
         run('niri', 'validate', '-c', str(stage / 'config.kdl'))
 
 
+def publish():
+    ts = tokens((CONFIG / 'cfg/display.kdl').read_text())
+    lines = []
+    for first, _, op, cl in nodes(ts):
+        if ts[first][0] != 'output' or op is None: continue
+        children = [' '.join(t[0] for t in ts[a:b]) for a, b, _, _ in nodes(ts, op + 1, cl) if ts[a][0] in GREETER_KEYS]
+        lines.append(f'output {ts[first + 1][0]} {{ ' + ''.join(c + '; ' for c in children) + '}\n')
+    with tempfile.NamedTemporaryFile('w', dir=GREETER.parent, delete=False) as f:
+        f.write(''.join(lines)); os.fchmod(f.fileno(), 0o644)
+    os.replace(f.name, GREETER)
+
+
 def command(name, *args):
     # JSON output also catches Niri's OutputWasMissing result (exit status 0).
     response = json.loads(run('niri', 'msg', '-j', 'output', name, *args))
@@ -358,6 +372,8 @@ def apply(action, name='', value='', expected_identity=''):
             # a newer IPC-only mode change to the previous saved mode.
             reload_config()
             result = wait_for(wanted)
+            try: publish()
+            except OSError: pass
             return status(result)
         except Exception as error:
             try:
@@ -375,7 +391,7 @@ def apply(action, name='', value='', expected_identity=''):
 def main():
     try:
         action, *args = sys.argv[1:]
-        result = status() if action == 'status' else apply(action, *args)
+        result = status() if action == 'status' else publish() if action == 'publish' else apply(action, *args)
         print(json.dumps(result))
     except Exception as error:
         print(json.dumps({'error': str(error)})); sys.exit(1)

@@ -2,6 +2,7 @@
 // Put personal settings in ~/.config/niri/cfg/*.kdl. Don't modify this file.
 
 spawn-sh-at-startup "qs -c pond-shell"
+spawn-at-startup "python3" "/usr/share/pond-interface/shell/settings/display/control.py" "publish"
 
 binds {
     // These are defaults. Personal keybind choices go in ~/.config/niri/cfg/keybinds.kdl

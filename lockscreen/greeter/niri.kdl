@@ -2,6 +2,7 @@ prefer-no-csd
 hotkey-overlay { skip-at-startup; }
 animations { off; }
 input { focus-follows-mouse; }
+include optional=true "~/outputs.kdl"
 window-rule {
     match app-id="^sddm-greeter"
     open-fullscreen true

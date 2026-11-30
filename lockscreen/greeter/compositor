@@ -1,0 +1,6 @@
+#!/bin/sh
+config=/usr/share/pond-interface/lockscreen/greeter/niri.kdl
+outputs=$HOME/outputs.kdl
+timeout 2 grep -xE 'output "[^"\\]+" \{ ((mode "[0-9]+x[0-9]+(@[0-9.]+)?"|scale [0-9.]+|transform "[a-z0-9-]+"|position( [xy]=-?[0-9]+){2}|focus-at-startup); )*\}' /var/lib/pond-greeter/outputs.kdl > "$outputs" 2>/dev/null
+/usr/bin/niri validate --config "$config" || : > "$outputs"
+exec /usr/bin/niri --config "$config"
