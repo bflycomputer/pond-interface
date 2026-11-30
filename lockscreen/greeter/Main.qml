@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQml.Models
+import Pond.Daylight as Daylight
 import Pond.System
 import "../frontend" as Frontend
 
@@ -80,8 +81,20 @@ Item {
         }
         onFinished: active = false
     }
-    Frontend.Screen {
+    Rectangle {
         anchors.fill: parent
+        color: screen.showPresentation ? "#1a1409" : "black"
+    }
+    Daylight.Sky {
+        visible: !screen.showPresentation
+        anchors.centerIn: parent
+        width: parent.width
+        height: Math.min(parent.height, width * 1080 / 960)
+    }
+    Frontend.Screen {
+        id: screen
+        anchors.fill: parent
+        showPresentation: Window.active || Qt.application.state !== Qt.ApplicationActive
         controller: ui
         passwordTooltipVisible: root.accountModel.lastUser === ""
         displayName: root.selectedUser ? root.selectedUser.realName || root.selectedUser.name : ""
