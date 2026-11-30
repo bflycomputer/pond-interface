@@ -232,8 +232,7 @@ Singleton {
   function watchForPortal() {
     portalWatch.restart();
     portalSettle.restart();
-    if (Networking.canCheckConnectivity)
-      Networking.checkConnectivity();
+    Networking.checkConnectivity();
   }
 
   function openPortalLoginIfWatching() {
