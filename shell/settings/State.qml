@@ -20,8 +20,9 @@ Singleton {
     "lock", "suspend", "reboot", "shutdown"
   ]
   readonly property var pages: [
-    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "lock", "keyboard", "time", "timezone"
+    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "lock", "keyboard", "time", "timezone"
   ]
+  signal toast(string text)
 
   Timer {
     id: sessionActionDelay

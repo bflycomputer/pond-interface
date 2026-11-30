@@ -26,6 +26,12 @@ Settings.Modal {
       onClicked: Settings.State.openPage("keybinds")
     }
     Settings.Field {
+      objectName: "systemPassword"
+      width: parent.width; navigation: true
+      title: "Change password"
+      onClicked: Settings.State.openPage("password")
+    }
+    Settings.Field {
       objectName: "systemLock"
       width: parent.width; navigation: true
       title: "Lock & sleep"; value: System.Idle.label(System.Idle.current.lock)

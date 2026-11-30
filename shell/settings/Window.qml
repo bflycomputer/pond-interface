@@ -263,7 +263,7 @@ PanelWindow {
     active: root.presented && (root.modalOpen || opacity > 0)
     sourceComponent: ({
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
-      system: systemPage, mouse: mousePage, keybinds: keybindsPage, lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage
+      system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -277,6 +277,33 @@ PanelWindow {
     onXChanged: cardBlur.changed()
     onYChanged: cardBlur.changed()
     onScaleChanged: cardBlur.changed()
+  }
+  Rectangle {
+    objectName: "settingsToast"
+    z: 3
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: modal.top; anchors.bottomMargin: 32
+    width: toastLabel.x + toastLabel.width + 12; height: 32; radius: 16
+    color: Shell.Theme.colors.accent
+    visible: opacity > 0
+    opacity: toastTimer.running && root.modalOpen ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: Settings.Style.closeDuration; easing.type: Easing.OutCubic } }
+    Shell.Shadow { anchors.fill: parent; z: -1; cornerRadius: 16; shadows: Shell.PanelStyle.controlShadows }
+    Image {
+      x: 8; y: 6; width: 20; height: 20; sourceSize: Qt.size(40, 40)
+      source: Qt.resolvedUrl("../assets/check.svg")
+    }
+    Text {
+      id: toastLabel
+      x: 34; anchors.baseline: parent.top; anchors.baselineOffset: 21
+      color: "black"
+      font.family: Shell.Theme.fontFamily; font.weight: Font.Medium; font.pixelSize: 13
+    }
+    Timer { id: toastTimer; interval: 3000 }
+    Connections {
+      target: Settings.State
+      function onToast(text) { toastLabel.text = text; toastTimer.restart(); }
+    }
   }
   Component {
     id: displayPage
@@ -330,6 +357,13 @@ PanelWindow {
   Component {
     id: keybindsPage
     System.Keybinds {
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: passwordPage
+    System.Password {
       availableHeight: Math.max(200, root.height - 70)
       scale: Math.min(1, (root.width - 60) / implicitWidth)
     }
