@@ -226,8 +226,9 @@ Singleton {
   }
 
   function openPortalLogin() {
-    // Plain HTTP so the portal can intercept the request and redirect to its login page.
-    Qt.openUrlExternally("http://neverssl.com/");
+    // NetworkManager's connectivity check URI: the request it found intercepted.
+    // Plain HTTP lets the portal redirect it to the login page.
+    Qt.openUrlExternally("http://ping.archlinux.org/nm-check.txt");
   }
 
   function watchForPortal() {
