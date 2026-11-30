@@ -83,6 +83,26 @@ def geometry(data):
     return [{"name": k, "identity": identity(v), **placement(v)} for k, v in sorted(data.items())]
 
 
+def primary(data):
+    try: text = (CONFIG / 'cfg/display.kdl').read_text()
+    except OSError: text = ''
+    ts, positioned = tokens(text), set()
+    for first, end, op, cl in nodes(ts):
+        if ts[first][0] != 'output' or op is None: continue
+        try: target = json.loads(ts[first + 1][0]).lower()
+        except (ValueError, IndexError): continue
+        keys = {ts[child][0] for child, *_ in nodes(ts, op + 1, cl)}
+        for name, m in data.items():
+            if target not in (name.lower(), identity(m).lower()): continue
+            if 'focus-at-startup' in keys: return name
+            if 'position' in keys: positioned.add(name)
+    def startup_order(name):
+        make, model, serial = (data[name].get(k) for k in ('make', 'model', 'serial'))
+        make, model = ('' if v in (None, 'Unknown') else v for v in (make, model))
+        return name not in positioned, not (make or model or serial), make, model, serial or '', name
+    return min(data, key=startup_order, default='')
+
+
 def status(data=None):
     data = outputs() if data is None else data
     monitors = []
@@ -106,7 +126,7 @@ def status(data=None):
     labels = [m['label'] for m in monitors]
     for m in monitors:
         if labels.count(m['label']) > 1: m['label'] += ' (' + m['name'] + ')'
-    return dict(monitors=monitors, geometry=geometry(data))
+    return dict(monitors=monitors, geometry=geometry(data), primary=primary(data))
 
 
 def overlaps(a, b):
@@ -313,11 +333,13 @@ def apply(action, name='', value='', expected_identity=''):
                 if not m.get('vrr_supported') or value not in ('on', 'off'): raise ValueError('Adaptive sync is unavailable on this display')
                 m['vrr_enabled'] = value == 'on'
                 changes[name] = {'variable-refresh-rate': 'variable-refresh-rate' if value == 'on' else None}
+            elif action == 'primary':
+                for output in before: changes[output] = {'focus-at-startup': 'focus-at-startup' if output == name else None}
             else: raise ValueError('Unknown display action')
             w, h = map(int, logical_size(m))
             m['logical'].update(width=w, height=h)
             rects = reflow(before, wanted) if action in ('scale', 'resolution', 'rotate') else geometry(before)
-        if action not in ('refresh', 'vrr'): validate_layout(rects)
+        if action not in ('refresh', 'vrr', 'primary'): validate_layout(rects)
         for r in rects:
             wanted[r['name']]['logical'].update(x=r['x'], y=r['y'])
             changes.setdefault(r['name'], {})['position'] = f'position x={r["x"]} y={r["y"]}'

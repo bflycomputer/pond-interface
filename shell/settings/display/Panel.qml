@@ -63,11 +63,12 @@ Settings.Modal {
           y: previewArea.layout.y + modelData.logical.y * previewArea.layout.scale + previewArea.inset
           width: Math.max(20,modelData.logical.width * previewArea.layout.scale - 2 * previewArea.inset)
           height: Math.max(20,modelData.logical.height * previewArea.layout.scale - 2 * previewArea.inset)
+          title: root.multiple ? "Display " + Shell.Displays.number(modelData.name) : ""
           label: modelData.label
           selected: root.multiple && modelData.name === Display.State.selectedName
           hovered: tileHover.hovered
           activeFocusOnTab: true
-          Accessible.role: Accessible.RadioButton; Accessible.name: label + ", " + modelData.name
+          Accessible.role: Accessible.RadioButton; Accessible.name: (title ? title + ", " : "") + label + ", " + modelData.name
           Accessible.checked: selected
           Accessible.onPressAction: Display.State.select(modelData.name)
           Keys.onSpacePressed: Display.State.select(modelData.name)
@@ -95,6 +96,23 @@ Settings.Modal {
       Text { anchors.centerIn: parent; text: "Arrange"; color: Shell.Theme.colors.text; opacity: 0.7; font.family: Shell.Theme.fontFamily; font.pixelSize: 15 }
       HoverHandler { id: arrangeHover; cursorShape: Qt.PointingHandCursor }
       TapHandler { onTapped: Settings.State.openPage("arrange") }
+    }
+    Rectangle {
+      id: makePrimary
+      objectName: "makePrimaryDisplay"
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: 233; width: makePrimaryText.implicitWidth + 40; height: 40; radius: 12
+      visible: root.multiple && !!root.monitor && root.monitor.name !== Shell.Displays.primary
+      color: makePrimaryHover.hovered || activeFocus ? Shell.PanelStyle.rowHover : "transparent"
+      activeFocusOnTab: visible && enabled
+      function apply() { Display.State.change("primary", ""); }
+      Accessible.role: Accessible.Button; Accessible.name: "Make primary display"
+      Accessible.onPressAction: apply()
+      Keys.onReturnPressed: apply()
+      Keys.onSpacePressed: apply()
+      Text { id: makePrimaryText; anchors.centerIn: parent; text: "Make primary"; color: Shell.Theme.colors.text; opacity: 0.7; font.family: Shell.Theme.fontFamily; font.pixelSize: 15 }
+      HoverHandler { id: makePrimaryHover; cursorShape: Qt.PointingHandCursor }
+      TapHandler { onTapped: makePrimary.apply() }
     }
     Row {
       anchors.right: parent.right; anchors.rightMargin: 8

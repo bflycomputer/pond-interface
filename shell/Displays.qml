@@ -2,14 +2,17 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "settings/display" as Display
 
 Singleton {
   id: root
   property var savedSidebars: ({})
   readonly property var names: Quickshell.screens.map(screen => screen.name).sort()
-  readonly property string primary: names[0] ?? ""
+  readonly property bool ready: names.length < 2 || Display.State.loaded || Display.State.queryFailed
+  readonly property string primary: names.includes(Display.State.primary) ? Display.State.primary : names[0] ?? ""
   readonly property var order: names.filter(name => name === primary).concat(names.filter(name => name !== primary))
   readonly property var sidebars: {
+    if (!ready) return [];
     const enabled = order.filter(name => savedSidebars[name] ?? name === primary);
     return enabled.length ? enabled : order.slice(0, 1);
   }

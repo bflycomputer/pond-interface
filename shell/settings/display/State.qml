@@ -12,6 +12,7 @@ Singleton {
   property var monitors: []
   property var geometry: []
   property string selectedName: ""
+  property string primary: ""
   property string error: ""
   property bool queryFailed: false
   property bool loaded: false
@@ -23,6 +24,7 @@ Singleton {
   readonly property string summary: !loaded ? "Loading…" : monitors.length > 1 ? monitors.length + " monitors" : monitors.length ? monitors[0].label : "No displays"
   signal arrangementApplied
   onActiveChanged: if (active) { error = ""; refresh(); }
+  Component.onCompleted: refresh()
   Connections {
     target: Quickshell
     function onScreensChanged() { root.refresh(); }
@@ -66,6 +68,7 @@ Singleton {
     queryFailed = false;
     if (JSON.stringify(monitors) !== JSON.stringify(result.monitors)) monitors = result.monitors;
     if (JSON.stringify(geometry) !== JSON.stringify(result.geometry)) geometry = result.geometry;
+    primary = result.primary || "";
     loaded = true;
     if (monitors.length && Settings.State.outputName && !monitors.some(m => m.name === Settings.State.outputName))
       Settings.State.outputName = monitors[0].name;
