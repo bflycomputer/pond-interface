@@ -3,3 +3,4 @@
 
 # 00_header loads PNG support only for images beside theme.txt.
 echo 'insmod png'
+echo 'loadfont onest-21'
