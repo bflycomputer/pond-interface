@@ -26,6 +26,7 @@ Singleton {
   readonly property bool internetUnavailable: Networking.connectivity === NetworkConnectivity.None
       || Networking.connectivity === NetworkConnectivity.Portal
       || Networking.connectivity === NetworkConnectivity.Limited
+  readonly property bool captivePortal: Networking.connectivity === NetworkConnectivity.Portal
   readonly property string statusIcon: wiredConnected
       ? (internetUnavailable ? "wifi/ethernet-no-internet.svg" : "wifi/ethernet.svg")
       : !wifiConnected ? "wifi/disconnected.svg"
@@ -81,6 +82,7 @@ Singleton {
     linkSpeed = band = ipv4 = gateway = dns = "—";
     refreshDetails();
   }
+  onCaptivePortalChanged: if (captivePortal) openPortalLoginIfWatching()
 
   function setRateConsumer(consumer, active) {
     const next = rateConsumers.filter(item => item !== consumer);
@@ -223,6 +225,24 @@ Singleton {
         ["/usr/bin/nmcli", "connection", "delete", "uuid", uuid]), network.ssid);
   }
 
+  function openPortalLogin() {
+    portalProbe.running = true;
+  }
+
+  function watchForPortal() {
+    portalWatch.restart();
+    portalSettle.restart();
+    Networking.checkConnectivity();
+  }
+
+  function openPortalLoginIfWatching() {
+    if (!portalWatch.running)
+      return;
+    portalWatch.stop();
+    portalSettle.stop();
+    openPortalLogin();
+  }
+
   function runAction(kind, command, ssid) {
     runActionSequence(kind, [command], ssid);
   }
@@ -231,6 +251,8 @@ Singleton {
     if (actionProcess.running || _actionSequenceActive
         || !commands || commands.length === 0)
       return;
+    portalWatch.stop();
+    portalSettle.stop();
     _actionKind = kind;
     _actionError = "";
     _connectionUuid = String(connectionUuid || "");
@@ -378,6 +400,8 @@ Singleton {
         root.statusText = root._actionError || "Unable to update Wi-Fi";
       }
       root.actionFinished(root._actionKind, succeeded, root.statusText);
+      if (succeeded && root._actionKind === "connect")
+        root.watchForPortal();
       root.refreshDetails();
     }
   }
@@ -387,6 +411,33 @@ Singleton {
     repeat: true
     running: root.panelOpen
     onTriggered: root.refreshDetails()
+  }
+
+  // Browsers force ping.archlinux.org to HTTPS (HSTS preload), which turns the
+  // portal's interception into a certificate error. curl keeps no HSTS state, so
+  // it receives the portal's redirect and the browser opens the login page itself.
+  Process {
+    id: portalProbe
+    command: ["/usr/bin/curl", "-sS", "-o", "/dev/null", "--max-time", "5",
+              "-w", "%{redirect_url}", "http://ping.archlinux.org/nm-check.txt"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const loginUrl = text.trim();
+        // Portals that answer without a redirect still intercept plain HTTP.
+        Qt.openUrlExternally(/^https?:\/\//i.test(loginUrl)
+            ? loginUrl : "http://neverssl.com/");
+      }
+    }
+  }
+
+  // NetworkManager reports a portal shortly after activation; only a connect
+  // made from the panel opens the login page.
+  Timer { id: portalWatch; interval: 30000 }
+  // A portal state that carries over from the previous network emits no change.
+  Timer {
+    id: portalSettle
+    interval: 3000
+    onTriggered: if (root.captivePortal) root.openPortalLoginIfWatching()
   }
 
   Timer {
