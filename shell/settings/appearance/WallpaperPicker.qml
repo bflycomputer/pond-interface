@@ -64,7 +64,7 @@ Settings.Modal {
     }
   }
   overlay: Text {
-    x: 30; y: 58; width: parent.width - 60
+    x: 30; y: 70; width: parent.width - 60
     visible: !!Appearance.State.error
     text: Appearance.State.error
     elide: Text.ElideRight
