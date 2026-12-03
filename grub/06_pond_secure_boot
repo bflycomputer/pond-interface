@@ -1,0 +1,7 @@
+#!/bin/sh
+cat <<'EOF'
+if [ "$lockdown" = y ]; then
+  set pond_secure_boot_args="lockdown=integrity intel_iommu=on iommu.passthrough=0 sysctl.kernel.kexec_load_disabled=1"
+  export pond_secure_boot_args
+fi
+EOF
