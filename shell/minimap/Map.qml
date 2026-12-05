@@ -51,6 +51,59 @@ Shell.Card {
     onActiveChanged: if (!active) root.dragOpenDisplays = ({})
   }
 
+  property var iconColors: ({})
+  property var iconColorQueue: []
+
+  function requestIconColor(url) {
+    if (!(url in iconColors) && !iconColorQueue.includes(url))
+      iconColorQueue = iconColorQueue.concat(url);
+  }
+
+  function finishIconColor(color) {
+    iconColorSource.busy = false;
+    iconColorQuantizer.source = "";
+    iconColors = Object.assign({}, iconColors, { [iconColorQueue[0]]: color });
+    iconColorQueue = iconColorQueue.slice(1);
+  }
+
+  // ColorQuantizer needs a file; theme icons use an image-provider URL.
+  Image {
+    id: iconColorSource
+    readonly property string imageFile: Quickshell.env("XDG_RUNTIME_DIR")
+        + "/pond-icon-" + Quickshell.processId + "-" + Qt.md5(String(iconColorSource)) + ".png"
+    readonly property bool ready: status === Image.Ready && Boolean(Window.window?.visible)
+    property bool busy: false
+    width: 32
+    height: 32
+    visible: false
+    asynchronous: true
+    source: root.iconColorQueue[0] ?? ""
+    onReadyChanged: if (ready) Qt.callLater(capture)
+    onSourceChanged: if (ready) Qt.callLater(capture)
+    onStatusChanged: if (status === Image.Error) Qt.callLater(root.finishIconColor)
+    function capture() {
+      if (!ready || busy)
+        return;
+      busy = true;
+      const started = grabToImage(result => {
+        if (result.saveToFile(imageFile))
+          iconColorQuantizer.source = "file://" + imageFile;
+        else
+          root.finishIconColor();
+      });
+      if (!started)
+        root.finishIconColor();
+    }
+    Component.onDestruction: Quickshell.execDetached(["rm", "-f", imageFile])
+  }
+
+  ColorQuantizer {
+    id: iconColorQuantizer
+    depth: 0
+    rescaleSize: 32
+    onColorsChanged: if (source.toString()) root.finishIconColor(colors[0])
+  }
+
   function windowIndex(workspaceId, items, index) {
     if (!dragSession.windowDrag || !dragSession.active)
       return index;
@@ -829,53 +882,18 @@ Shell.Card {
               model: Math.min(4, collapsedWorkspace.windowItems.length)
 
               delegate: Rectangle {
-                id: appDot
                 required property int index
-                readonly property string imageFile: Quickshell.env("XDG_RUNTIME_DIR")
-                    + "/pond-icon-" + Quickshell.processId + "-" + Qt.md5(String(appDot)) + ".png"
+                readonly property string iconUrl: Quickshell.iconPath(
+                    collapsedWorkspace.windowItems[index].iconName, "application-x-executable")
                 width: 4
                 height: 4
                 radius: 2
                 antialiasing: true
                 readonly property string dotState: collapsedWorkspace.windowItems[index].dotState || ""
                 color: dotState === "working" ? "#CBA6F7" : dotState === "unread" ? "#FF9F67"
-                    : dotState === "read" ? "#CBE25B" : iconColor.colors[0] ?? "white"
-
-                // ColorQuantizer needs a file; theme icons use an image-provider URL.
-                Image {
-                  id: colorSource
-                  width: 32
-                  height: 32
-                  visible: false
-                  asynchronous: true
-                  source: Quickshell.iconPath(collapsedWorkspace.windowItems[appDot.index].iconName,
-                      "application-x-executable")
-                  readonly property bool ready: status === Image.Ready && Boolean(Window.window?.visible)
-                  onReadyChanged: if (ready) Qt.callLater(capture)
-                  onSourceChanged: {
-                    iconColor.source = "";
-                    if (ready) Qt.callLater(capture);
-                  }
-                  function capture() {
-                    if (!ready)
-                      return;
-                    const requested = source.toString();
-                    grabToImage(result => {
-                      if (source.toString() === requested && result.saveToFile(appDot.imageFile))
-                        iconColor.source = "file://" + appDot.imageFile;
-                    });
-                  }
-                }
-
-                ColorQuantizer {
-                  id: iconColor
-                  depth: 0
-                  rescaleSize: 32
-                }
-                Component.onDestruction: {
-                  colorSource.source = "";
-                  Quickshell.execDetached(["rm", "-f", imageFile]);
-                }
+                    : dotState === "read" ? "#CBE25B" : root.iconColors[iconUrl] ?? "white"
+                onIconUrlChanged: root.requestIconColor(iconUrl)
+                Component.onCompleted: root.requestIconColor(iconUrl)
               }
             }
           }
