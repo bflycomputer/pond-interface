@@ -7,7 +7,12 @@ Rectangle {
   property bool large: false
   property bool active: false
   property bool empty: false
-  readonly property string key: name.toLowerCase()
+  readonly property string key: name.toLowerCase().replace(/^xf86(audio)?/, "")
+  readonly property var displayedBindings: ({
+    mod: "spr", escape: "esc", delete: "del", backspace: "bksp", caps_lock: "caps",
+    bracketleft: "[", bracketright: "]", semicolon: ";", apostrophe: "'", comma: ",", period: ".", slash: "/", backslash: "\\", grave: "`",
+    raisevolume: "vol+", lowervolume: "vol-", micmute: "mic", monbrightnessup: "bri+", monbrightnessdown: "bri-"
+  })
   readonly property string icon: ({equal: "plus", plus: "plus", minus: "minus", return: "enter", space: "space"})[key] ?? ""
   readonly property color line: active ? Shell.PanelStyle.accent : Qt.rgba(1, 1, 1, 0.2)
   width: large ? 80 : 40; height: width; radius: large ? 8 : 4
@@ -29,7 +34,7 @@ Rectangle {
     visible: !root.icon
     x: (root.width - width) / 2
     y: root.height / 2 - Math.ceil(capHeight / 2) + capHeight - baselineOffset
-    text: ({mod: "spr", escape: "esc", delete: "del"})[root.key] ?? root.key
+    text: root.displayedBindings[root.key] ?? root.key
     color: Shell.Theme.colors.text
     font.family: Shell.Theme.fontFamily
     font.weight: root.large ? Font.Medium : Font.DemiBold
