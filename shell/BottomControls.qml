@@ -114,6 +114,8 @@ Card {
     hoverEnabled: root.soundSliderContentVisible
     visible: opacity > 0.001
     opacity: root.soundSliderContentVisible ? 1 : 0
+    wheelEnabled: true
+    stepSize: 0.01
     onMoved: Audio.State.setOutputVolume(compactSoundSlider.value)
 
   }
@@ -301,6 +303,13 @@ Card {
       Accessible.name: slot === 0 ? "Wi-Fi" : slot === 1 ? "Sound"
           : slot === 2 ? "Settings" : root.collapseProgress < 0.5 ? "Collapse sidebar" : "Expand sidebar"
       Accessible.onPressAction: action.clicked()
+
+      WheelHandler {
+        enabled: action.slot === 1
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => Audio.State.adjustOutputVolume(
+            (event.inverted ? -1 : 1) * event.angleDelta.y / 120 * 0.01)
+      }
 
       Rectangle {
         anchors.fill: parent

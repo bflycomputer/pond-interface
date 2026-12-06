@@ -47,6 +47,8 @@ Item {
       muted: Audio.State.outputMuted
       trackColor: PanelStyle.drawerSliderTrack
       interactive: root.interactive && Audio.State.hasOutput
+      wheelEnabled: true
+      stepSize: 0.01
       onMoved: Audio.State.setOutputVolume(masterSlider.value)
     }
 

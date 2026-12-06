@@ -85,6 +85,8 @@ Item {
     bottomPadding: 13
     visible: !!root.app
     focusPolicy: Qt.NoFocus
+    wheelEnabled: true
+    stepSize: 0.01
     handle: Item { width: 0; height: 0 }
     Binding on value {
       value: root.app ? root.app.nodes[0].audio.volume : 1

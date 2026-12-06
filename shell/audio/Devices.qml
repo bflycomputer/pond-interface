@@ -97,6 +97,8 @@ Item {
       muted: root.selectedTab === "output" && Audio.State.outputMuted
       trackColor: PanelStyle.drawerSliderTrack
       interactive: root.interactive && root.selectedAudioAvailable
+      wheelEnabled: true
+      stepSize: 0.01
       onMoved: {
         if (root.selectedTab === "output")
           Audio.State.setOutputVolume(volumeSlider.value);
