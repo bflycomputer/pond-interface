@@ -226,7 +226,7 @@ Singleton {
   }
 
   function openPortalLogin() {
-    portalProbe.running = true;
+    Qt.openUrlExternally("http://ping.butterfly.so/");
   }
 
   function watchForPortal() {
@@ -411,23 +411,6 @@ Singleton {
     repeat: true
     running: root.panelOpen
     onTriggered: root.refreshDetails()
-  }
-
-  // Browsers force ping.archlinux.org to HTTPS (HSTS preload), which turns the
-  // portal's interception into a certificate error. curl keeps no HSTS state, so
-  // it receives the portal's redirect and the browser opens the login page itself.
-  Process {
-    id: portalProbe
-    command: ["/usr/bin/curl", "-sS", "-o", "/dev/null", "--max-time", "5",
-              "-w", "%{redirect_url}", "http://ping.archlinux.org/nm-check.txt"]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const loginUrl = text.trim();
-        // Portals that answer without a redirect still intercept plain HTTP.
-        Qt.openUrlExternally(/^https?:\/\//i.test(loginUrl)
-            ? loginUrl : "http://neverssl.com/");
-      }
-    }
   }
 
   // NetworkManager reports a portal shortly after activation; only a connect
