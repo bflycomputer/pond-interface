@@ -65,6 +65,7 @@ Item {
         x: (root.width - width) / 2; y: 320
         controller: root.controller; theme: root.theme
         exitStep: root.exitStep
+        pixelScale: root.pixelScale
         visibilityPhase: root.displayPhase === "radial" ? "shown" : root.displayPhase === "radialOut" ? "out"
             : root.displayPhase === "radialIn" ? "in" : "hidden"
         elapsedMs: root.elapsedMs; fadeRanks: root.fadeRanks

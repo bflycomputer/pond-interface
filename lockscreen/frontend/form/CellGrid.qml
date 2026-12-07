@@ -10,6 +10,7 @@ Item {
     required property var theme
     property string visibilityPhase: "shown"
     property real elapsedMs: 0
+    property real pixelScale: 1
     property var fadeRanks: Layout.ranks(21)
     readonly property int visibleCellCount: controller.visibleCellCount
     property bool ready: false
@@ -94,7 +95,7 @@ Item {
         delegate: Rectangle {
             required property var modelData
             x: modelData.x; y: modelData.y
-            width: modelData.w; height: modelData.h
+            width: Math.max(modelData.w, 1 / root.pixelScale); height: Math.max(modelData.h, 1 / root.pixelScale)
             color: root.ready ? root.edgeColor(modelData.owners) : root.theme.grid
             opacity: root.ready ? root.edgeOpacity(modelData.owners) : 0
         }
