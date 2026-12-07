@@ -26,6 +26,7 @@ Singleton {
   readonly property bool internetUnavailable: Networking.connectivity === NetworkConnectivity.None
       || Networking.connectivity === NetworkConnectivity.Portal
       || Networking.connectivity === NetworkConnectivity.Limited
+  readonly property bool captivePortal: Networking.connectivity === NetworkConnectivity.Portal
   readonly property string statusIcon: wiredConnected
       ? (internetUnavailable ? "wifi/ethernet-no-internet.svg" : "wifi/ethernet.svg")
       : !wifiConnected ? "wifi/disconnected.svg"
@@ -81,6 +82,7 @@ Singleton {
     linkSpeed = band = ipv4 = gateway = dns = "—";
     refreshDetails();
   }
+  onCaptivePortalChanged: if (captivePortal) Qt.openUrlExternally("http://ping.butterfly.so/")
 
   function setRateConsumer(consumer, active) {
     const next = rateConsumers.filter(item => item !== consumer);
