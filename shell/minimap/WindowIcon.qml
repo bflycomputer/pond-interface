@@ -14,6 +14,7 @@ Item {
   property bool interactive: true
   property bool lifted: false
   signal activated(var windowId)
+  signal dismissed(var windowId)
 
   readonly property bool hovered: pointer.containsMouse
 
@@ -82,11 +83,12 @@ Item {
     anchors.fill: parent
     enabled: root.interactive
     hoverEnabled: true
-    acceptedButtons: Qt.LeftButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
-    onClicked: {
-      if (root.windowData.winId !== undefined)
-        root.activated(root.windowData.winId);
+    onClicked: mouse => {
+      if (root.windowData.winId === undefined) return;
+      if (mouse.button === Qt.RightButton) root.dismissed(root.windowData.winId);
+      else root.activated(root.windowData.winId);
     }
   }
 }

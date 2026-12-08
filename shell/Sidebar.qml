@@ -163,7 +163,8 @@ PanelWindow {
           - (keyboardFeedback.visible ? keyboardFeedback.height + Theme.sidebarCardGap : 0)
           - Theme.sidebarCardGap * (2 + (mediaCard.visible ? 1 : 0) + (installsCard.visible ? 1 : 0)))
       onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
-      onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
+      onFocusWindowRequested: windowId => NiriMsg.focusWindow(windowId)
+      onCloseWindowRequested: windowId => NiriMsg.closeWindow(windowId)
       onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
     }
 

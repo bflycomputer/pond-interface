@@ -17,7 +17,8 @@ Shell.Card {
   property real maximumHeight: 10000
   readonly property alias dragSession: dragSession
   signal focusRequested(var workspaceId)
-  signal windowRequested(var windowId)
+  signal focusWindowRequested(var windowId)
+  signal closeWindowRequested(var windowId)
   signal addRequested(var workspaceId)
 
   readonly property real expandedOpacity:
@@ -473,7 +474,8 @@ Shell.Card {
                                 && dragSession.source.windowData.winId === workspaceSlot.windowData.winId ? 0 : 1
                             controlSize: workspaceSlot.width
                             windowData: workspaceSlot.windowData
-                            onActivated: windowId => root.windowRequested(windowId)
+                            onActivated: windowId => root.focusWindowRequested(windowId)
+                            onDismissed: windowId => root.closeWindowRequested(windowId)
 
                             DragHandler {
                               id: windowDrag
@@ -865,7 +867,8 @@ Shell.Card {
                 y: index * Shell.Theme.workspaceCollapsedControlPitch * root.heightProgress
                 controlSize: Shell.Theme.workspaceCollapsedControlSize
                 windowData: collapsedWorkspace.windowItems[index] || ({})
-                onActivated: windowId => root.windowRequested(windowId)
+                onActivated: windowId => root.focusWindowRequested(windowId)
+                onDismissed: windowId => root.closeWindowRequested(windowId)
               }
             }
           }

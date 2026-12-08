@@ -28,6 +28,10 @@ Singleton {
     Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
   }
 
+  function closeWindow(id) {
+    Quickshell.execDetached(["niri", "msg", "action", "close-window", "--id", String(id)]);
+  }
+
   function focusWorkspace(id) {
     _move([{ FocusWorkspace: { reference: { Id: id } } }], () => {});
   }
