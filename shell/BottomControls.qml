@@ -45,10 +45,10 @@ Card {
   readonly property bool noInternet: Wifi.State.internetUnavailable
       && (Wifi.State.wifiConnected || Wifi.State.wiredConnected)
   // The compact slider belongs only to the sound control. Keep it open while
-  // the pointer moves onto the revealed slider, but not merely because the
-  // pointer remains somewhere else inside the settings card.
+  // the pointer moves onto the revealed slider or drags it past its ends, but
+  // not merely because the pointer remains somewhere else inside the settings card.
   readonly property bool soundHovered: soundButtonHovered
-      || compactSoundSlider.hovered
+      || compactSoundSlider.hovered || compactSoundSlider.pressed
   readonly property bool wifiPresentationRequested: wifiHovered || wifiOpen
   readonly property bool wifiMetricsVisible: wifiMetrics.visible
   onWifiMetricsVisibleChanged: Wifi.State.setRateConsumer(root, wifiMetricsVisible)
