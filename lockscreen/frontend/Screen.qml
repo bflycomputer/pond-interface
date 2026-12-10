@@ -14,6 +14,7 @@ Item {
     property alias compositors: view.compositors
     property alias compositorIndex: view.compositorIndex
     property alias passwordTooltipVisible: view.passwordTooltipVisible
+    property alias fingerprintStatus: view.fingerprintStatus
 
     signal userStepRequested(int direction)
     signal compositorRequested(int index)

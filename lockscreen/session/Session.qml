@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import "." as Session
 import "../frontend" as Frontend
+import Pond.System
 
 Item {
     id: root
@@ -13,6 +14,7 @@ Item {
     property bool wifiConnected: false
     property bool hour24: false
     property list<string> presentationOutputs: []
+    property bool fingerprintUnlock: true
     readonly property bool secure: lockSession.secure
     function holdsLock() { return lockSession.locked; }
     readonly property bool configuredOutputPresent: Quickshell.screens.some(screen => presentationOutputs.includes(screen.name))
@@ -24,6 +26,16 @@ Item {
     }
 
     Authentication { id: auth }
+    Fingerprint {
+        id: fingerprint
+        active: root.fingerprintUnlock && lockSession.locked
+        onMatched: {
+            // A finger is not input, so the displays the idle fade turned off
+            // would stay dark through the unlock.
+            Quickshell.execDetached(["niri", "msg", "action", "power-on-monitors"]);
+            flow.fingerprintMatched();
+        }
+    }
     Session.Transition {
         id: handoff
         controller: ui.controller
@@ -61,6 +73,7 @@ Item {
                 anchors.fill: parent
                 controller: ui
                 showPresentation: surface.showPresentation
+                fingerprintStatus: fingerprint.active && fingerprint.available ? fingerprint.status : ""
                 displayName: root.displayName
                 wifiConnected: root.wifiConnected
                 hour24: root.hour24
