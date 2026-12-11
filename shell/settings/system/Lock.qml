@@ -4,6 +4,7 @@ import "." as System
 import ".." as Settings
 import "../../battery" as Battery
 import "../.." as Shell
+import Pond.System
 
 Settings.Modal {
   id: root
@@ -45,7 +46,19 @@ Settings.Modal {
         onClicked: root.openDropdown(modelData.key, field)
       }
     }
+    Settings.Field {
+      objectName: "lockFingerprint"
+      visible: fingerprint.available || logind.unlockAgent
+      width: fields.width; toggle: true
+      title: "Unlock with fingerprint"
+      checked: System.Unlock.fingerprint
+      opacity: root.dropdownField ? 0.3 : 1
+      enabled: !root.dropdownField
+      onToggled: checked => System.Unlock.setFingerprint(checked)
+    }
   }
+  Fingerprint { id: fingerprint }
+  Logind { id: logind }
   overlay: [
     Settings.Switcher {
       objectName: "lockPower"

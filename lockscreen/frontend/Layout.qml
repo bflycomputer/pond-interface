@@ -15,6 +15,7 @@ Item {
     property string revealText: ""
     property bool showPassword: false
     property bool passwordTooltipVisible: false
+    property string fingerprintStatus: ""
     readonly property bool revealContentVisible: lockDisplay.revealContentVisible
     property alias displayPhase: lockDisplay.displayPhase
     property bool interactive: true
@@ -162,6 +163,28 @@ Item {
                 lineHeightMode: Text.FixedHeight
                 lineHeight: 20
                 FontMetrics { id: tooltipMetrics; font: passwordTooltip.font }
+            }
+
+            Text {
+                objectName: "fingerprintHint"
+                renderType: Text.CurveRendering
+                // The reader is armed; the accent is reserved for a miss.
+                readonly property var hint: ({
+                    ready: ["Scan fingerprint to unlock", theme.text],
+                    retry: ["Try again", theme.lavender],
+                    "no-match": ["Fingerprint not recognized", theme.lavender],
+                    blocked: ["Too many attempts", theme.error],
+                    error: ["Fingerprint reader unavailable", theme.error]
+                })[root.fingerprintStatus]
+                visible: opacity > 0
+                opacity: hint && root.interactive && lockDisplay.dateTimeVisible
+                    && root.controller.visibleCellCount === 13 && root.controller.animationState.inputLength === 0 ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                x: (canvas.width - width) / 2
+                y: 770 - (baselineOffset - tooltipMetrics.capitalHeight)
+                text: hint ? hint[0] : ""
+                color: hint ? hint[1] : theme.text
+                font: passwordTooltip.font
             }
 
             Text {

@@ -28,6 +28,18 @@ ShellRoot {
     }
 
     SessionInfo { id: info }
+    FileView {
+        id: fingerprint
+        property bool unlock: true
+        path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/pond-interface/fingerprint.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { unlock = JSON.parse(text()).fingerprint !== false; }
+            catch (e) { console.warn("Fingerprint unlock:", e); }
+        }
+    }
     NetworkStatus { id: network }
     FileView {
         id: dateTime
@@ -56,6 +68,7 @@ ShellRoot {
             hour24: dateTime.hour24
             powerBackend: power
             presentationOutputs: (Quickshell.env("POND_LOCK_OUTPUTS") || "").split(",").filter(name => name.length > 0)
+            fingerprintUnlock: fingerprint.unlock
             onFinished: locker.active = false
         }
     }
