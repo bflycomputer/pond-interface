@@ -48,7 +48,7 @@ Settings.Modal {
     }
     Settings.Field {
       objectName: "lockFingerprint"
-      visible: fingerprint.available
+      visible: fingerprint.available || logind.unlockAgent
       width: fields.width; toggle: true
       title: "Unlock with fingerprint"
       checked: System.Unlock.fingerprint
@@ -58,6 +58,7 @@ Settings.Modal {
     }
   }
   Fingerprint { id: fingerprint }
+  Logind { id: logind }
   overlay: [
     Settings.Switcher {
       objectName: "lockPower"

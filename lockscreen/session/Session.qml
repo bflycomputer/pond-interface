@@ -25,16 +25,27 @@ Item {
         return !configuredOutputPresent || presentationOutputs.includes(screen.name);
     }
 
+    function fingerprintUnlocked() {
+        // A finger is not input, so the displays the idle fade turned off
+        // would stay dark through the unlock.
+        Quickshell.execDetached(["niri", "msg", "action", "power-on-monitors"]);
+        flow.fingerprintMatched();
+    }
+
     Authentication { id: auth }
     Fingerprint {
         id: fingerprint
         active: root.fingerprintUnlock && lockSession.locked
-        onMatched: {
-            // A finger is not input, so the displays the idle fade turned off
-            // would stay dark through the unlock.
-            Quickshell.execDetached(["niri", "msg", "action", "power-on-monitors"]);
-            flow.fingerprintMatched();
-        }
+        onMatched: root.fingerprintUnlocked()
+    }
+    Logind {
+        id: logind
+        // immurok's daemon unlocks through logind: when its sensor matches
+        // while niri has the session's LockedHint set, it has logind unlock
+        // the session, which is this signal. Nothing sets that request apart
+        // from any other process of the user's asking logind the same, so the
+        // signal is a match only where such an agent is installed.
+        onUnlockRequested: if (logind.unlockAgent && root.fingerprintUnlock) root.fingerprintUnlocked()
     }
     Session.Transition {
         id: handoff
@@ -73,7 +84,8 @@ Item {
                 anchors.fill: parent
                 controller: ui
                 showPresentation: surface.showPresentation
-                fingerprintStatus: fingerprint.active && fingerprint.available ? fingerprint.status : ""
+                fingerprintStatus: fingerprint.active && fingerprint.available ? fingerprint.status
+                    : logind.unlockAgent && root.fingerprintUnlock && lockSession.locked ? "ready" : ""
                 displayName: root.displayName
                 wifiConnected: root.wifiConnected
                 hour24: root.hour24
