@@ -11,7 +11,6 @@ Singleton {
   readonly property var adapter: Bluetooth.defaultAdapter
   readonly property bool available: adapter !== null
   readonly property bool enabled: !!adapter && adapter.enabled
-  readonly property bool blocked: !!adapter && adapter.state === BluetoothAdapterState.Blocked
   readonly property bool discovering: !!adapter && adapter.discovering
   property bool panelOpen: false
   property bool transportReady: false
@@ -122,7 +121,7 @@ Singleton {
       else Qt.callLater(syncDiscovery);
     } else if (!message.success) {
       const errors = Object.assign({}, failures); errors[job.path] = Date.now() + 3500; failures = errors;
-      errorText = job.action === "power" ? "Couldn’t change Bluetooth power. Check the adapter or airplane mode."
+      errorText = job.action === "power" ? (job.enabled ? "Couldn’t turn Bluetooth on. Try again." : "Couldn’t turn Bluetooth off. Try again.")
           : job.action === "forget" ? "Couldn’t forget this device. Try again."
           : job.action === "disconnect" ? "Couldn’t disconnect. Try again."
           : "Couldn’t connect. Make sure the device is on and nearby, then try again.";

@@ -7,6 +7,7 @@ as default) makes only pairing initiated by this connection use our prompts.
 import json
 import os
 import re
+import struct
 import sys
 from gi.repository import Gio, GLib
 
@@ -27,6 +28,14 @@ AGENT_XML = '''<node><interface name="org.bluez.Agent1">
 
 def emit(**message):
     print(json.dumps(message), flush=True)
+
+
+def unblock():
+    try:
+        with open('/dev/rfkill', 'wb', buffering=0) as rfkill:
+            rfkill.write(struct.pack('IBBBB', 0, 2, 3, 0, 0))
+    except OSError:
+        pass
 
 
 class Actions:
@@ -183,6 +192,8 @@ class Actions:
                 self.result(job, 'Bluetooth adapter unavailable')
                 return
             if action == 'power':
+                if job.get('enabled'):
+                    unblock()
                 self.call(path, 'org.freedesktop.DBus.Properties', 'Set',
                           GLib.Variant('(ssv)', ('org.bluez.Adapter1', 'Powered',
                                                GLib.Variant('b', bool(job.get('enabled'))))),
