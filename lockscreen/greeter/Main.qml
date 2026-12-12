@@ -100,6 +100,7 @@ Item {
         displayName: root.selectedUser ? root.selectedUser.realName || root.selectedUser.name : ""
         multipleUsers: users.count > 1
         wifiConnected: network.wifiConnected
+        hour24: config.timeFormat === "24"
         compositors: root.sessionNames
         compositorIndex: root.sessionIndex
         onUserStepRequested: direction => root.selectUser(direction)

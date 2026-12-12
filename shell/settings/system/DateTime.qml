@@ -13,6 +13,10 @@ Singleton {
   function setTimeFormat(value) {
     timeFormat = value;
     file.setText(JSON.stringify({timeFormat: timeFormat}) + "\n");
+    publish();
+  }
+  function publish() {
+    Quickshell.execDetached(["sh", "-c", "umask 022; f=/var/lib/pond-greeter/theme.conf; printf 'timeFormat=%s\\n' \"$1\" > $f.$$ && mv -f $f.$$ $f", "sh", timeFormat]);
   }
 
   FileView {
@@ -27,6 +31,8 @@ Singleton {
         if (saved.timeFormat === "12" || saved.timeFormat === "24")
           root.timeFormat = saved.timeFormat;
       } catch (e) { console.warn("Date and time format:", e); }
+      root.publish();
     }
+    onLoadFailed: root.publish()
   }
 }
