@@ -122,14 +122,14 @@ Item {
       }
     }
 
-    Image {
+    Rectangle {
       x: 110
       y: 11
       width: 6
       height: 6
+      radius: 3
       visible: root.showStatusDot
-      source: Qt.resolvedUrl("../assets/settings/power-dot.svg")
-      sourceSize: Qt.size(12, 12)
+      color: "#CEF058"
     }
   }
 
