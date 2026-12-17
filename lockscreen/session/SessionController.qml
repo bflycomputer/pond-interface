@@ -8,6 +8,7 @@ Item {
     required property var frontend
     property string phase: "editing"
     property bool transitionFailed: false
+    property bool fingerprintPending: false
 
     signal releaseRequested
     signal finished
@@ -24,7 +25,34 @@ Item {
         if (phase !== "authenticating")
             return;
         phase = "editing";
+        if (fingerprintPending) {
+            // A finger matched while the password was still being checked.
+            fingerprintPending = false;
+            approve();
+            return;
+        }
         frontend.authenticationFailed();
+    }
+
+    function fingerprintMatched() {
+        if (phase === "editing") {
+            // Drop a half-typed password with its animation state, so the
+            // success run starts from the resting grid.
+            frontend.controller.reset();
+            approve();
+        } else if (phase === "authenticating") {
+            fingerprintPending = true;
+        }
+    }
+
+    // The success run is the same whichever factor answered.
+    function approve() {
+        phase = "approving";
+        authentication.pamReady = false;
+        transitionFailed = false;
+        frontend.authenticationSucceeded();
+        successDeadline.restart();
+        transition.active = true;
     }
 
     function tryHandoff() {
@@ -47,6 +75,7 @@ Item {
             return;
         const needsRelease = phase !== "exiting";
         phase = "finished";
+        fingerprintPending = false;
         successDeadline.stop();
         handoffDeadline.stop();
         transition.active = false;
@@ -78,12 +107,7 @@ Item {
         function onSucceeded() {
             if (root.phase !== "authenticating")
                 return;
-            root.phase = "approving";
-            root.authentication.pamReady = false;
-            root.transitionFailed = false;
-            root.frontend.authenticationSucceeded();
-            successDeadline.restart();
-            root.transition.active = true;
+            root.approve();
         }
         function onRejected(result) { root.reject(); }
         function onAuthenticationError(message) {
