@@ -107,9 +107,30 @@ def theme(name):
     return {"theme": name}
 
 
+def watch_keyboard_backlight():
+    devices = sorted(Path("/sys/class/leds").glob("*::kbd_backlight"))
+    if not devices:
+        return
+    device = devices[0]
+    maximum = int((device / "max_brightness").read_text())
+    if maximum <= 0:
+        return
+    with subprocess.Popen(
+        ["dbus-monitor", "--system",
+         "type='signal',interface='org.freedesktop.UPower.KbdBacklight',member='BrightnessChanged'"],
+        stdout=subprocess.PIPE, text=True,
+    ) as monitor:
+        for line in monitor.stdout:
+            if line.strip().startswith("int32 "):
+                print(int(line.split()[1]) / maximum, flush=True)
+
+
 def main():
     try:
         action, *args = sys.argv[1:]
+        if action == "watch-keyboard-backlight":
+            watch_keyboard_backlight()
+            return
         commands = {"status": status, "brightness": set_brightness, "brightness-step": step_brightness,
                     "theme": theme}
         print(json.dumps(commands[action](*args)))

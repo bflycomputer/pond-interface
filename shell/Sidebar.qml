@@ -244,11 +244,6 @@ PanelWindow {
       outputName: root.screen.name
       collapsed: root.collapseProgress > 0.5
     }
-    BrightnessFeedback {
-      screen: root.screen
-      collapseProgress: root.collapseProgress
-      expandedBottomMargin: Theme.sidebarOuterMargin + controls.height + 8
-    }
     BottomControls {
       id: controls
       collapseProgress: root.collapseProgress

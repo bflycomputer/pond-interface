@@ -32,7 +32,8 @@ Card {
   property string displayedReveal: ""
   readonly property bool wifiContentVisible: displayedReveal === "wifi"
   readonly property bool soundSliderContentVisible: displayedReveal === "sound"
-  readonly property string requestedReveal: wifiPresentationRequested ? "wifi"
+  readonly property string requestedReveal: hardwareFeedback.visible ? "feedback"
+      : wifiPresentationRequested ? "wifi"
       : soundSliderRequested ? "sound" : ""
   signal wifiClicked
   signal settingsClicked
@@ -118,6 +119,16 @@ Card {
     stepSize: 0.01
     onMoved: Audio.State.setOutputVolume(compactSoundSlider.value)
 
+  }
+
+  BrightnessFeedback {
+    id: hardwareFeedback
+    x: 12
+    y: 4
+    z: 3
+    screen: root.QsWindow.window ? root.QsWindow.window.screen : null
+    collapseProgress: root.collapseProgress
+    expandedBottomMargin: 0
   }
 
   LazyLoader {
@@ -262,7 +273,7 @@ Card {
       { icon: Wifi.State.statusIcon,
         width: Wifi.State.statusIcon === "wifi.svg" ? 13.9972 : 14,
         height: Wifi.State.statusIcon === "wifi.svg" ? 10.2141 : 14 },
-      { icon: "sound.svg", width: 14, height: 14 },
+      { icon: Audio.State.outputMuted ? "volume-mute.svg" : "sound.svg", width: 14, height: 14 },
       { icon: "settings.svg", width: 13.6667, height: 11.9167 },
       { icon: "", width: 10.1572, height: 12.3327 }
   ]
@@ -300,7 +311,7 @@ Card {
         else root.collapseClicked();
       }
       Accessible.role: Accessible.Button
-      Accessible.name: slot === 0 ? "Wi-Fi" : slot === 1 ? "Sound"
+      Accessible.name: slot === 0 ? "Wi-Fi" : slot === 1 ? (Audio.State.outputMuted ? "Sound (muted)" : "Sound")
           : slot === 2 ? "Settings" : root.collapseProgress < 0.5 ? "Collapse sidebar" : "Expand sidebar"
       Accessible.onPressAction: action.clicked()
 
