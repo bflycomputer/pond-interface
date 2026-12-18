@@ -29,6 +29,7 @@ Singleton {
   readonly property bool hasOutput: !!(sink && sink.audio)
   readonly property bool hasInput: !!(source && source.audio)
   readonly property bool outputMuted: hasOutput && sink.audio.muted
+  readonly property bool inputMuted: hasInput && source.audio.muted
 
   readonly property var streams: Pipewire.ready ? Pipewire.nodes.values.filter(node =>
       node.isStream && node.isSink && node.audio) : []
@@ -51,6 +52,7 @@ Singleton {
   property double suppressExternalUntil: 0
 
   signal keyboardOutputVolumeChanged(real value)
+  signal keyboardInputMuteChanged()
 
   function clampVolume(value) {
     const numeric = Number(value);
@@ -95,7 +97,6 @@ Singleton {
   function toggleOutputMute() {
     if (!hasOutput) return;
     sink.audio.muted = !sink.audio.muted;
-    keyboardOutputVolumeChanged(outputVolume);
   }
 
   function toggleInputMute() {
@@ -148,6 +149,9 @@ Singleton {
     }
     unpluggedDevices = unplugged;
   }
+
+  onOutputMutedChanged: keyboardOutputVolumeChanged(outputVolume)
+  onInputMutedChanged: if (hasInput) keyboardInputMuteChanged()
 
   onOutputVolumeChanged: {
     const currentSinkId = sink ? Number(sink.id) : -1;
