@@ -30,10 +30,12 @@ Singleton {
   readonly property string statusIcon: wiredConnected
       ? (internetUnavailable ? "wifi/ethernet-no-internet.svg" : "wifi/ethernet.svg")
       : !wifiConnected ? "wifi/disconnected.svg"
-      : internetUnavailable ? "wifi/no-internet.svg" : "wifi.svg"
+      : internetUnavailable ? "wifi/no-internet.svg"
+      : "wifi/signal-" + (connectedNetwork?.bars || 1) + ".svg"
   readonly property string device: adapter ? adapter.name : ""
   readonly property string rateDevice: wiredConnected ? connectedWiredAdapters[0].name : device
-  readonly property string connectedSsid: networks.find(n => n.connected)?.ssid || ""
+  readonly property var connectedNetwork: networks.find(n => n.connected)
+  readonly property string connectedSsid: connectedNetwork?.ssid || ""
   readonly property var networks: (adapter ? adapter.networks.values : [])
       .filter(n => n.connected || n.signalStrength > 0)
       .map(n => ({ssid: n.name, signal: n.signalStrength * 100,
