@@ -18,12 +18,103 @@ PanelWindow {
   property string popup: ""
   property real collapseProgress: expanded ? 0 : 1
   signal toggleRequested
+  // Pointer hover, an open panel, or a short peek keeps an auto-hidden bar out.
+  readonly property bool held: panelOpen || popup !== ""
+      || (Notifications.State.panelOpen && Notifications.State.panelOutputName === screen?.name)
+      || workspacesCard.dragSession.active || Screenshot.State.dragging
+  readonly property bool revealed: !Placement.autohide || barHover.hovered || held || linger.running
+  property real reveal: revealed ? 1 : 0
+  Behavior on reveal { Motion {} }
+  onHeldChanged: if (!held) peek(400)
+  onExpandedChanged: peek(1500)
+  onRevealChanged: cardBlur.changed()
+  function peek(duration) {
+    linger.interval = duration;
+    linger.restart();
+  }
+  Timer { id: linger; interval: 400 }
+  HoverHandler { id: barHover; onHoveredChanged: if (!hovered) root.peek(400) }
+  Connections {
+    target: Placement
+    function onPositionChanged() {
+      root.dismissPanels();
+      root.popup = "";
+      Notifications.State.closePanel();
+      root.peek(1500);
+    }
+    function onAutohideChanged() { root.peek(1500); }
+  }
+  Connections {
+    target: Screenshot.State
+    function onImageSourceChanged() {
+      if (Screenshot.State.imageSource && Screenshot.State.outputName === root.screen.name) root.peek(3000);
+    }
+  }
+
+  // Distance from the screen edge to the far side of the cards.
+  readonly property real barInset: Theme.sidebarOuterMargin
+      + (Placement.horizontal ? Placement.barHeight : cardWidth)
+  readonly property real visibleInset: barInset * reveal
+  readonly property real slide: (1 - reveal) * (barInset + Theme.sidebarFadeWidth)
+  // Feedback that normally appears inside the expanded cards needs its own surface.
+  readonly property bool floating: Placement.horizontal || !revealed
+  readonly property bool toastsFloating: floating || collapseProgress > 0.42
+  readonly property var activeControls: horizontalBar.item ? horizontalBar.item.controls : controls
+
+  // Top and bottom open panels in the corner that toasts use; step aside.
+  readonly property real toastShift: Placement.horizontal && activePanel ? activePanel.width + 10 : 0
+
+  readonly property int edgeStrip: 3
+  readonly property real inputDepth: !revealed ? edgeStrip
+      : Placement.horizontal ? barInset + 8
+      : panelOpen ? implicitWidth
+      : Math.ceil(Theme.sidebarOuterMargin + Math.max(cardWidth,
+          workspacesCard.width, mediaCard.width, controls.width) + 8)
+  readonly property rect inputRect: Placement.horizontal
+      ? Qt.rect(0, Placement.atBottom ? height - inputDepth : 0, width, inputDepth)
+      : Qt.rect(Placement.mirrored ? width - inputDepth : 0, 0, inputDepth, height)
+  // An auto-hidden bar keeps its gap, so crossing it does not hide the bar.
+  readonly property rect gapRect: {
+    if (Placement.horizontal || Placement.autohide) return Qt.rect(0, 0, 0, 0);
+    const top = Math.ceil(mainStack.y + mainStack.height);
+    return Qt.rect(0, top, width, Math.max(0, Math.floor(bottomStack.y) - top));
+  }
+  readonly property BarMask screenMask: BarMask {
+    bar: root
+    offsetX: Placement.mirrored ? root.screen.width - root.width : 0
+    offsetY: Placement.atBottom ? root.screen.height - root.height : 0
+  }
+
+  // Place a popup of the given size beside the bar, in screen coordinates.
+  // "along" is the center of the card it belongs to.
+  function popupX(size, along) {
+    if (Placement.horizontal)
+      return Math.round(Math.max(10, Math.min(screen.width - 10 - size, along - size / 2)));
+    return Placement.mirrored ? screen.width - barInset - 10 - size : barInset + 10;
+  }
+  function popupY(size, along) {
+    if (!Placement.horizontal)
+      return Math.max(10, Math.min(screen.height - 10 - size, along - size / 2));
+    return Placement.atBottom ? screen.height - barInset - 10 - size : barInset + 10;
+  }
+  function panelX(panel) {
+    return Placement.horizontal ? width - Theme.sidebarOuterMargin - panel.width
+        : Placement.mirrored ? width - barInset - Theme.sidebarCardGap - PanelStyle.width
+        : barInset + Theme.sidebarCardGap;
+  }
+  function panelY(panel) {
+    return Placement.position === "top" ? barInset - 4
+        : height - panel.height - (Placement.atBottom ? barInset + Theme.sidebarCardGap : Theme.sidebarOuterMargin);
+  }
+  readonly property int panelOrigin: Placement.position === "left" ? Item.BottomLeft
+      : Placement.position === "top" ? Item.TopRight : Item.BottomRight
+
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
       Theme.sidebarCardCollapsedWidth, Theme.collapseWidth(collapseProgress))
   readonly property real notificationCardCenterY: mainStack.y + notificationCard.y + 24
+  readonly property real notificationCardCenterX: horizontalBar.item ? horizontalBar.item.notificationCenterX : 0
   readonly property bool fullscreenCovered: controls.fullscreenCovered
 
-  readonly property real panelX: Theme.sidebarOuterMargin + cardWidth + Theme.sidebarCardGap
   readonly property bool panelOpen: wifiPanel.opened || audioPanel.opened || bluetoothPanel.opened
   readonly property var activePanel: wifiPanel.opened ? wifiPanel : audioPanel.opened ? audioPanel : bluetoothPanel.opened ? bluetoothPanel : null
   property string pendingPanel: ""
@@ -91,57 +182,49 @@ PanelWindow {
     target: Audio.State
     function onKeyboardOutputVolumeChanged(value) {
       if (NiriMsg.focusedOutputName === "" || root.screen.name === Displays.sidebarFor(NiriMsg.focusedOutputName))
-        controls.showKeyboardVolume();
+        root.activeControls.showKeyboardVolume();
     }
   }
 
   color: "transparent"
-  BackgroundEffect.blurRegion: Theme.translucent ? cardBlur : null
+  BackgroundEffect.blurRegion: Theme.translucent && reveal > 0.001 ? cardBlur : null
   onHeightChanged: cardBlur.changed()
   Region {
     id: cardBlur
-    regions: [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
-      notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion,
-      wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion]
+    regions: (horizontalBar.item ? horizontalBar.item.blurRegions
+        : [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
+           notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion])
+        .concat([wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
   }
   // Keep compositor resizes out of the card animation; only the input area shrinks.
   implicitWidth: Math.ceil(Math.max(Theme.sidebarOuterMargin + Theme.sidebarCardExpandedWidth + Theme.sidebarFadeWidth,
-      wifiPanel.visible ? panelX + wifiPanel.width + 67 : 0,
-      audioPanel.visible ? panelX + audioPanel.width + 67 : 0,
-      bluetoothPanel.visible ? panelX + bluetoothPanel.width + 67 : 0))
-  mask: Region {
-    width: root.panelOpen ? root.implicitWidth : Math.ceil(Theme.sidebarOuterMargin + Math.max(root.cardWidth,
-        workspacesCard.width, mediaCard.width, controls.width) + 8)
-    height: root.height
-    // Let the background receive clicks between the card stacks.
-    Region {
-      y: Math.ceil(mainStack.y + mainStack.height)
-      width: root.width
-      height: Math.max(0, Math.floor(bottomStack.y) - y)
-      intersection: Intersection.Subtract
-    }
-    // Region.item can retain the opening animation's scaled bounds and leave
-    // the close button outside the input mask. Track the panel bounds directly.
-    Region {
-      x: root.activePanel ? root.activePanel.x : 0
-      y: root.activePanel ? root.activePanel.y : 0
-      width: root.activePanel ? root.activePanel.width : 0
-      height: root.activePanel ? root.activePanel.height : 0
-    }
+      wifiPanel.visible ? barInset + Theme.sidebarCardGap + wifiPanel.width + 67 : 0,
+      audioPanel.visible ? barInset + Theme.sidebarCardGap + audioPanel.width + 67 : 0,
+      bluetoothPanel.visible ? barInset + Theme.sidebarCardGap + bluetoothPanel.width + 67 : 0))
+  mask: BarMask { bar: root }
+  // Panels resize while animating; give them the whole screen instead.
+  implicitHeight: wifiPanel.visible || audioPanel.visible || bluetoothPanel.visible
+      ? screen.height : Placement.reserved + Theme.sidebarFadeWidth
+  anchors {
+    left: !Placement.mirrored
+    right: Placement.position !== "left"
+    top: !Placement.atBottom
+    bottom: Placement.position !== "top"
   }
-  anchors { left: true; top: true; bottom: true }
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "pond-sidebar"
   WlrLayershell.keyboardFocus: workspacesCard.dragSession.active
       ? WlrKeyboardFocus.Exclusive : panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   WlrLayershell.exclusionMode: ExclusionMode.Normal
-  exclusiveZone: Theme.sidebarOuterMargin + (expanded
+  exclusiveZone: Placement.autohide ? 0 : Placement.horizontal ? Placement.reserved
+      : Theme.sidebarOuterMargin + (expanded
       ? Theme.sidebarCardExpandedWidth : Theme.sidebarCardCollapsedWidth)
   Behavior on collapseProgress { Motion {} }
 
   Column {
     id: mainStack
-    x: Theme.sidebarOuterMargin
+    visible: !Placement.horizontal
+    x: Placement.mirrored ? root.width - root.barInset + root.slide : Theme.sidebarOuterMargin - root.slide
     y: Theme.sidebarOuterMargin
     spacing: Theme.sidebarCardGap
 
@@ -187,7 +270,7 @@ PanelWindow {
     KeyboardFeedback {
       id: keyboardFeedback
       screen: root.screen
-      collapseProgress: root.collapseProgress
+      collapseProgress: root.floating ? 1 : root.collapseProgress
       expandedTopMargin: mainStack.y + keyboardFeedback.y
     }
   }
@@ -209,32 +292,33 @@ PanelWindow {
 
   Wifi.Panel {
     id: wifiPanel
-    x: root.panelX
+    x: root.panelX(wifiPanel)
+    y: root.panelY(wifiPanel)
     z: 80
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: Theme.sidebarOuterMargin
+    transformOrigin: root.panelOrigin
   }
 
   Audio.Panel {
     id: audioPanel
-    x: root.panelX
+    x: root.panelX(audioPanel)
+    y: root.panelY(audioPanel)
     z: 80
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: Theme.sidebarOuterMargin
+    transformOrigin: root.panelOrigin
   }
 
   Bluetooth.Panel {
     id: bluetoothPanel
-    x: root.panelX
+    x: root.panelX(bluetoothPanel)
+    y: root.panelY(bluetoothPanel)
     z: 80
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: Theme.sidebarOuterMargin
+    transformOrigin: root.panelOrigin
   }
 
   Column {
     id: bottomStack
+    visible: !Placement.horizontal
     onYChanged: cardBlur.changed()
-    x: Theme.sidebarOuterMargin
+    x: mainStack.x
     anchors.bottom: parent.bottom
     anchors.bottomMargin: Theme.sidebarOuterMargin
     width: controls.width
@@ -246,12 +330,13 @@ PanelWindow {
     }
     BrightnessFeedback {
       screen: root.screen
-      collapseProgress: root.collapseProgress
+      collapseProgress: root.floating ? 1 : root.collapseProgress
       expandedBottomMargin: Theme.sidebarOuterMargin + controls.height + 8
     }
     BottomControls {
       id: controls
       collapseProgress: root.collapseProgress
+      floating: root.floating
       wifiOpen: wifiPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name
@@ -260,5 +345,16 @@ PanelWindow {
       onSettingsClicked: Settings.State.toggle(root.screen.name)
       onCollapseClicked: root.toggleRequested()
     }
+  }
+
+  // Top and bottom use a single 48px row instead of the two card stacks.
+  Loader {
+    id: horizontalBar
+    active: Placement.horizontal
+    x: Theme.sidebarOuterMargin
+    y: Placement.atBottom ? root.height - root.barInset + root.slide : Theme.sidebarOuterMargin - root.slide
+    width: root.width - 2 * Theme.sidebarOuterMargin
+    height: Placement.barHeight
+    sourceComponent: HorizontalBar { bar: root; settingsPanels: root.panels }
   }
 }

@@ -7,6 +7,11 @@ import "wifi" as Wifi
 Card {
   id: root
   property real collapseProgress: 0
+  // A horizontal bar has no room to grow, so it keeps the buttons only.
+  property bool horizontal: false
+  property bool barCollapsed: collapseProgress >= 0.5
+  // Show volume feedback centered on the screen instead of in or beside the card.
+  property bool floating: false
   signal collapseClicked
   readonly property real widthProgress: Theme.collapseWidth(collapseProgress)
   readonly property real heightProgress: Theme.collapseHeight(collapseProgress)
@@ -24,15 +29,15 @@ Card {
   readonly property bool fullscreenCovered: activeToplevel !== null && activeToplevel.fullscreen
       && QsWindow.window !== null && activeToplevel.screens.some(s => s.name === QsWindow.window.screen.name)
   readonly property bool collapsed: collapseProgress >= 0.56
-  readonly property bool besideSidebar: collapsed && !fullscreenCovered
-  readonly property bool collapsedVolumeVisible: (collapsed || fullscreenCovered) && keyboardVolumeVisible && !soundOpen
+  readonly property bool besideSidebar: collapsed && !fullscreenCovered && !floating
+  readonly property bool collapsedVolumeVisible: (collapsed || fullscreenCovered || floating) && keyboardVolumeVisible && !soundOpen
   // Wi-Fi metrics and the compact sound control share the same staged exit:
   // fade the content, hold the shell, then collapse its height.
   property bool hoverHeightRetained: false
   property string displayedReveal: ""
   readonly property bool wifiContentVisible: displayedReveal === "wifi"
   readonly property bool soundSliderContentVisible: displayedReveal === "sound"
-  readonly property string requestedReveal: wifiPresentationRequested ? "wifi"
+  readonly property string requestedReveal: horizontal ? "" : wifiPresentationRequested ? "wifi"
       : soundSliderRequested ? "sound" : ""
   signal wifiClicked
   signal settingsClicked
@@ -124,14 +129,16 @@ Card {
     active: root.collapsedVolumeVisible
     PanelWindow {
       id: volumeWindow
-      readonly property real cardX: root.besideSidebar ? Theme.sidebarOuterMargin + root.width + 4
-          : Math.round((screen.width + Theme.sidebarOuterMargin
-              + Theme.sidebarCardCollapsedWidth - Theme.sidebarCardExpandedWidth) / 2)
-      readonly property real cardBottom: root.besideSidebar ? Math.round(Theme.sidebarOuterMargin + root.height - 46 - 36) : 40
+      readonly property real cardX: root.besideSidebar
+          ? (Placement.mirrored
+              ? screen.width - Theme.sidebarOuterMargin - root.width - 4 - Theme.sidebarCardExpandedWidth
+              : Theme.sidebarOuterMargin + root.width + 4)
+          : Math.round((screen.width + Placement.centerShift - Theme.sidebarCardExpandedWidth) / 2)
+      readonly property real cardBottom: root.besideSidebar ? Math.round(Theme.sidebarOuterMargin + root.height - 46 - 36) : 40 + Placement.bottomInset
       screen: root.QsWindow.window ? root.QsWindow.window.screen : null
       color: "transparent"
       BackgroundEffect.blurRegion: Theme.translucent ? volumeCard.blurRegion : null
-      implicitWidth: cardX + Theme.sidebarCardExpandedWidth + 67
+      implicitWidth: Math.min(screen.width, cardX + Theme.sidebarCardExpandedWidth + 67)
       implicitHeight: cardBottom + 36 + 67
       anchors { left: true; bottom: true }
       WlrLayershell.layer: WlrLayer.Overlay
@@ -301,7 +308,7 @@ Card {
       }
       Accessible.role: Accessible.Button
       Accessible.name: slot === 0 ? "Wi-Fi" : slot === 1 ? "Sound"
-          : slot === 2 ? "Settings" : root.collapseProgress < 0.5 ? "Collapse sidebar" : "Expand sidebar"
+          : slot === 2 ? "Settings" : !root.barCollapsed ? "Collapse sidebar" : "Expand sidebar"
       Accessible.onPressAction: action.clicked()
 
       WheelHandler {
@@ -336,8 +343,8 @@ Card {
           source: "assets/navigation/collapse.svg"
           sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
           fillMode: Image.PreserveAspectFit
-          rotation: index === 0 ? 90 : -90
-          readonly property real flipProgress: root.collapseProgress >= 0.5 ? 1 : 0
+          rotation: (index === 0) !== Placement.mirrored ? 90 : -90
+          readonly property real flipProgress: root.barCollapsed ? 1 : 0
           opacity: action.glyphOpacity * (index === 0 ? 1 - flipProgress : flipProgress)
           smooth: true
           antialiasing: true

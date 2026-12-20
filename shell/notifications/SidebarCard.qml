@@ -6,11 +6,12 @@ import ".." as Shell
 Item {
   id: root
   property real collapseProgress: 0
+  property bool inlinePreviews: true
   readonly property alias blurRegion: background.blurRegion
   onYChanged: blurRegion.changed()
   readonly property bool empty: Notifications.State.notificationCount === 0
   signal panelRequested
-  property real transientProgress: Notifications.State.transientVisible ? 1 : 0
+  property real transientProgress: inlinePreviews && Notifications.State.transientVisible ? 1 : 0
   readonly property real inlineAmount: transientProgress * (1 - Shell.Theme.collapseHeight(collapseProgress))
   readonly property real previewOpacity: inlineAmount >= 0.54 ? 1 : 0
   readonly property var notification: Notifications.State.currentTransient

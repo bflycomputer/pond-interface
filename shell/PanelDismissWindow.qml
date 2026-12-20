@@ -30,7 +30,7 @@ PanelWindow {
 
   mask: Region {
     intersection: Intersection.Subtract
-    regions: [root.bar.mask]
+    regions: [root.bar.screenMask]
   }
 
   MouseArea {

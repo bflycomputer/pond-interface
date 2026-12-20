@@ -71,9 +71,9 @@ Item {
       implicitWidth: Theme.sidebarCardExpandedWidth + (root.collapsed ? 134 : 0)
       implicitHeight: root.collapsed ? 67 + 36 + 40 : 36
       anchors { left: true; bottom: true }
-      margins.left: root.collapsed ? Math.round((screen.width + Theme.sidebarOuterMargin
-          + Theme.sidebarCardCollapsedWidth - implicitWidth) / 2) : Theme.sidebarOuterMargin
-      margins.bottom: root.collapsed ? 0 : Math.round(root.expandedBottomMargin)
+      margins.left: root.collapsed ? Math.round((screen.width + Placement.centerShift - implicitWidth) / 2)
+          : Placement.mirrored ? screen.width - Theme.sidebarOuterMargin - implicitWidth : Theme.sidebarOuterMargin
+      margins.bottom: root.collapsed ? Placement.bottomInset : Math.round(root.expandedBottomMargin)
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "pond-brightness"
       WlrLayershell.exclusionMode: ExclusionMode.Ignore

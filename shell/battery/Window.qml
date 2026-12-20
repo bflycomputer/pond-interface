@@ -21,7 +21,7 @@ PanelWindow {
 
   mask: Region {
     intersection: Intersection.Subtract
-    regions: [root.bar.mask]
+    regions: [root.bar.screenMask]
   }
 
   onVisibleChanged: if (visible) card.forceActiveFocus();
@@ -40,8 +40,8 @@ PanelWindow {
 
   Battery.Card {
     id: card
-    x: Shell.Theme.sidebarOuterMargin + root.bar.cardWidth + 10
-    y: Shell.Theme.sidebarOuterMargin
+    x: root.bar.popupX(width, 0)
+    y: root.bar.popupY(height, 0)
     Keys.onEscapePressed: root.bar.popup = ""
   }
 }
