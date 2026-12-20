@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "apps" as Apps
 import "battery" as Battery
 import "calendar" as Calendar
 import "settings" as Settings
@@ -111,6 +112,7 @@ ShellRoot {
       Notifications.ToastWindow { id: toast; bar: sidebar }
       Notifications.CenterWindow { bar: sidebar }
       Calendar.Window { bar: sidebar }
+      Apps.PickerWindow { bar: sidebar }
       Battery.Window { bar: sidebar }
       Battery.Notification { bar: sidebar; above: toast }
       PanelDismissWindow { bar: sidebar }

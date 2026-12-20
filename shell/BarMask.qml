@@ -19,6 +19,13 @@ Region {
     height: root.bar.gapRect.height
     intersection: Intersection.Subtract
   }
+  // The pinned apps sit inside that gap.
+  Region {
+    x: root.offsetX + root.bar.pinnedRect.x
+    y: root.offsetY + root.bar.pinnedRect.y
+    width: root.bar.pinnedRect.width
+    height: root.bar.pinnedRect.height
+  }
   // Region.item can retain the opening animation's scaled bounds and leave
   // the close button outside the input mask. Track the panel bounds directly.
   Region {

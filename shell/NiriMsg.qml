@@ -334,12 +334,17 @@ Singleton {
     const iconName = entry?.icon || lower;
     const info = {
       iconName: iconName,
-      iconSource: entry && !Quickshell.hasThemeIcon(iconName) && _hicolorIcon(iconName)
-          || Quickshell.iconPath(iconName, "application-x-executable")
+      iconSource: entry ? root.iconSource(iconName)
+          : Quickshell.iconPath(iconName, "application-x-executable")
     };
     if (entry)
       _appInfoCache[appId] = info;
     return info;
+  }
+
+  function iconSource(name) {
+    return !Quickshell.hasThemeIcon(name) && _hicolorIcon(name)
+        || Quickshell.iconPath(name, "application-x-executable");
   }
 
   function _hicolorIcon(name) {

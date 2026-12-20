@@ -1,4 +1,5 @@
 import QtQuick
+import "apps" as Apps
 import "calendar" as Calendar
 import "installs" as Installs
 import "media" as Media
@@ -16,8 +17,10 @@ Item {
   readonly property alias controls: controls
   readonly property real notificationCenterX: x + parent.x + endRow.x
       + notificationCard.x + notificationCard.width / 2
+  readonly property real pinnedCenterX: x + parent.x + pinnedCard.x + pinnedCard.width / 2
   readonly property var blurRegions: [clock.blurRegion, map.blurRegion, player.blurRegion,
-    installsCard.blurRegion, notificationCard.blurRegion, controls.blurRegion]
+    installsCard.blurRegion, notificationCard.blurRegion, controls.blurRegion,
+    pinnedCard.blurRegion]
 
   Row {
     id: startRow
@@ -33,12 +36,23 @@ Item {
       id: map
       screen: root.bar.screen
       compact: root.compact
-      maximumWidth: root.width - clock.width - endRow.width - 2 * Theme.sidebarCardGap
+      maximumWidth: root.width - clock.width - endRow.width - pinnedCard.width - 3 * Theme.sidebarCardGap
       onWidthChanged: blurRegion.changed()
       onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
       onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
       onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
     }
+  }
+  Apps.PinnedCard {
+    id: pinnedCard
+    horizontal: true
+    pickerOpen: root.bar.popup === "apps"
+    onPickerRequested: root.bar.togglePopup("apps")
+    // Centered on the screen unless the cards on either side need the room.
+    x: Math.round(Math.max(startRow.width + Theme.sidebarCardGap,
+        Math.min(endRow.x - Theme.sidebarCardGap - width, (root.width - width) / 2)))
+    // Leave the workspaces at least 120px.
+    maximumLength: Math.max(48, root.width - clock.width - endRow.width - 120 - 3 * Theme.sidebarCardGap)
   }
   Row {
     id: endRow

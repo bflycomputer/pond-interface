@@ -1,0 +1,115 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Widgets
+import "." as Apps
+import ".." as Shell
+
+// Launch pinned apps from the middle of the sidebar. One row on the top and
+// bottom edges; a grid, or one column when collapsed, on the sides.
+Shell.Card {
+  id: root
+  property bool horizontal: false
+  property real collapseProgress: 0
+  property real maximumLength: 10000
+  property bool pickerOpen: false
+  signal pickerRequested
+  readonly property bool compact: horizontal || collapseProgress >= 0.56
+  readonly property int count: Apps.State.pinned.length + 1
+  readonly property int buttonSize: compact ? 32 : Shell.Theme.workspaceControlSize
+  readonly property int columns: horizontal ? count : compact ? 1 : Shell.Theme.workspaceGridColumns
+  readonly property real naturalLength: (horizontal ? grid.width : grid.height) + 16
+  width: horizontal ? Math.max(48, Math.min(maximumLength, naturalLength))
+      : Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth, Shell.Theme.sidebarCardCollapsedWidth,
+          Shell.Theme.collapseWidth(collapseProgress))
+  height: horizontal ? Shell.Placement.barHeight : Math.max(48, Math.min(maximumLength, naturalLength))
+  onXChanged: blurRegion.changed()
+  onYChanged: blurRegion.changed()
+
+  Flickable {
+    id: view
+    x: root.horizontal ? 8 : 0
+    y: root.horizontal ? 0 : 8
+    width: parent.width - 2 * x
+    height: parent.height - 2 * y
+    contentWidth: root.horizontal ? grid.width : width
+    contentHeight: root.horizontal ? height : grid.height
+    interactive: contentWidth > width || contentHeight > height
+    boundsBehavior: Flickable.StopAtBounds
+    clip: true
+    WheelHandler {
+      enabled: view.interactive
+      acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+      onWheel: event => {
+        const delta = event.angleDelta.y || event.angleDelta.x;
+        if (root.horizontal)
+          view.contentX = Math.max(0, Math.min(view.contentWidth - view.width, view.contentX - delta));
+        else
+          view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, view.contentY - delta));
+      }
+    }
+    Grid {
+      id: grid
+      x: root.horizontal ? 0 : Math.round((view.width - width) / 2)
+      y: root.horizontal ? Math.round((view.height - height) / 2) : 0
+      columns: root.columns
+      spacing: 8
+      Repeater {
+        model: Apps.State.pinned
+        delegate: AppButton {
+          id: app
+          required property var modelData
+          name: "Open " + modelData.name
+          onActivated: modelData.execute()
+          IconImage {
+            anchors.centerIn: parent
+            width: root.compact ? 22 : 26; height: width
+            source: Apps.State.iconSource(app.modelData)
+            asynchronous: true
+            smooth: true
+          }
+        }
+      }
+      AppButton {
+        name: "Pin apps"
+        selected: root.pickerOpen
+        onActivated: root.pickerRequested()
+        Image {
+          anchors.centerIn: parent
+          width: 16; height: 16; sourceSize: Qt.size(32, 32)
+          source: "../assets/navigation/plus.svg"
+          opacity: parent.hovered || parent.selected ? 1 : 0.6
+        }
+      }
+    }
+  }
+
+  // Right-click anywhere on the pill also opens the list, to unpin apps.
+  TapHandler {
+    acceptedButtons: Qt.RightButton
+    onTapped: root.pickerRequested()
+  }
+
+  component AppButton: Rectangle {
+    id: button
+    property string name
+    property bool selected: false
+    readonly property bool hovered: pointer.containsMouse
+    signal activated
+    width: root.buttonSize; height: root.buttonSize
+    radius: width / 2
+    color: hovered || selected ? Shell.Theme.workspaceControlHover : Qt.alpha(Shell.Theme.workspaceControlHover, 0)
+    scale: pointer.pressed ? 0.88 : 1
+    Behavior on color { ColorAnimation { duration: Shell.Theme.sidebarHoverDuration; easing.type: Easing.OutCubic } }
+    Behavior on scale { Shell.HoverAnimation {} }
+    Accessible.role: Accessible.Button
+    Accessible.name: name
+    Accessible.onPressAction: activated()
+    MouseArea {
+      id: pointer
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: button.activated()
+    }
+  }
+}

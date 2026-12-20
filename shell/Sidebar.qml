@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "apps" as Apps
 import "audio" as Audio
 import "bluetooth" as Bluetooth
 import "settings" as Settings
@@ -79,6 +80,11 @@ PanelWindow {
     const top = Math.ceil(mainStack.y + mainStack.height);
     return Qt.rect(0, top, width, Math.max(0, Math.floor(bottomStack.y) - top));
   }
+  // Only the side layouts need this; a horizontal bar has no gap in its input.
+  readonly property rect pinnedRect: Placement.horizontal || !revealed ? Qt.rect(0, 0, 0, 0)
+      : Qt.rect(pinnedCard.x, pinnedCard.y, pinnedCard.width, pinnedCard.height)
+  readonly property real pinnedCenterX: horizontalBar.item ? horizontalBar.item.pinnedCenterX : 0
+  readonly property real pinnedCenterY: pinnedCard.y + pinnedCard.height / 2
   readonly property BarMask screenMask: BarMask {
     bar: root
     offsetX: Placement.mirrored ? root.screen.width - root.width : 0
@@ -193,7 +199,7 @@ PanelWindow {
     id: cardBlur
     regions: (horizontalBar.item ? horizontalBar.item.blurRegions
         : [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
-           notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion])
+           notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion, pinnedCard.blurRegion])
         .concat([wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
   }
   // Never resize the surface while it is visible: content placed from its right
@@ -239,7 +245,7 @@ PanelWindow {
       screen: root.screen
       collapseProgress: root.collapseProgress
       maximumHeight: Math.max(64,
-          bottomStack.y - Theme.sidebarCardGap - mainStack.y
+          bottomStack.y - Theme.sidebarCardGap - mainStack.y - pinnedCard.height - Theme.sidebarCardGap
           - timeCard.height - mediaCard.height - notificationCard.height - installsCard.height
           - (keyboardFeedback.visible ? keyboardFeedback.height + Theme.sidebarCardGap : 0)
           - Theme.sidebarCardGap * (2 + (mediaCard.visible ? 1 : 0) + (installsCard.visible ? 1 : 0)))
@@ -310,6 +316,21 @@ PanelWindow {
     y: root.panelY(bluetoothPanel)
     z: 80
     transformOrigin: root.panelOrigin
+  }
+
+  Apps.PinnedCard {
+    id: pinnedCard
+    visible: !Placement.horizontal
+    collapseProgress: root.collapseProgress
+    pickerOpen: root.popup === "apps"
+    onPickerRequested: root.togglePopup("apps")
+    x: mainStack.x
+    // Centered on the screen unless the stacks above or below need the room.
+    y: Math.round(Math.max(mainStack.y + mainStack.height + Theme.sidebarCardGap,
+        Math.min(bottomStack.y - Theme.sidebarCardGap - height, (root.height - height) / 2)))
+    // Leave the workspaces at least 160px.
+    maximumLength: Math.max(48, bottomStack.y - mainStack.y - timeCard.height - mediaCard.height
+        - notificationCard.height - installsCard.height - 160 - 6 * Theme.sidebarCardGap)
   }
 
   Column {
