@@ -196,15 +196,13 @@ PanelWindow {
            notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion])
         .concat([wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
   }
-  // Keep compositor resizes out of the card animation; only the input area shrinks.
-  implicitWidth: Math.ceil(Math.max(Theme.sidebarOuterMargin + Theme.sidebarCardExpandedWidth + Theme.sidebarFadeWidth,
-      wifiPanel.visible ? barInset + Theme.sidebarCardGap + wifiPanel.width + 67 : 0,
-      audioPanel.visible ? barInset + Theme.sidebarCardGap + audioPanel.width + 67 : 0,
-      bluetoothPanel.visible ? barInset + Theme.sidebarCardGap + bluetoothPanel.width + 67 : 0))
+  // Never resize the surface while it is visible: content placed from its right
+  // or bottom edge would show in the wrong spot until the next frame. It always
+  // has room for a panel, and only the input area changes.
+  implicitWidth: Theme.sidebarOuterMargin + Theme.sidebarCardExpandedWidth + Theme.sidebarCardGap
+      + wifiPanel.width + 67
   mask: BarMask { bar: root }
-  // Panels resize while animating; give them the whole screen instead.
-  implicitHeight: wifiPanel.visible || audioPanel.visible || bluetoothPanel.visible
-      ? screen.height : Placement.reserved + Theme.sidebarFadeWidth
+  implicitHeight: screen.height
   anchors {
     left: !Placement.mirrored
     right: Placement.position !== "left"
