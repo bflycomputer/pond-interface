@@ -23,7 +23,9 @@ PanelWindow {
   readonly property bool held: panelOpen || popup !== ""
       || (Notifications.State.panelOpen && Notifications.State.panelOutputName === screen?.name)
       || workspacesCard.dragSession.active || Screenshot.State.dragging
-  readonly property bool revealed: !Placement.autohide || barHover.hovered || held || linger.running
+  readonly property bool revealed: !Placement.autohide || barHover.hovered || held || summoned || linger.running
+  // Brought out by the keybind. Stays until pressed again or the pointer visits and leaves.
+  property bool summoned: false
   property real reveal: revealed ? 1 : 0
   Behavior on reveal { Motion {} }
   onHeldChanged: if (!held) peek(400)
@@ -34,7 +36,7 @@ PanelWindow {
     linger.restart();
   }
   Timer { id: linger; interval: 400 }
-  HoverHandler { id: barHover; onHoveredChanged: if (!hovered) root.peek(400) }
+  HoverHandler { id: barHover; onHoveredChanged: if (!hovered) { root.summoned = false; root.peek(400); } }
   Connections {
     target: Placement
     function onPositionChanged() {
@@ -43,7 +45,12 @@ PanelWindow {
       Notifications.State.closePanel();
       root.peek(1500);
     }
-    function onAutohideChanged() { root.peek(1500); }
+    function onAutohideChanged() { root.summoned = false; root.peek(1500); }
+    function onRevealRequested(outputName) {
+      if (!Placement.autohide || outputName !== root.screen.name) return;
+      linger.stop();
+      root.summoned = !root.summoned;
+    }
   }
   Connections {
     target: Screenshot.State

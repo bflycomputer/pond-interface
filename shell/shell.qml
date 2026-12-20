@@ -68,6 +68,8 @@ ShellRoot {
   IpcHandler {
     target: "sidebar"
     function toggle() { root.expanded = !root.expanded; }
+    // Bring an auto-hidden sidebar out as if hovered, or send it back.
+    function reveal() { Placement.revealRequested(Displays.sidebarFor(NiriMsg.focusedOutputName)); }
   }
 
   IpcHandler {

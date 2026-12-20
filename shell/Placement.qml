@@ -17,6 +17,7 @@ Singleton {
   readonly property int reserved: Theme.sidebarOuterMargin + Theme.sidebarCardCollapsedWidth
   readonly property int centerShift: autohide || horizontal ? 0 : mirrored ? -reserved : reserved
   readonly property int bottomInset: atBottom ? reserved : 0
+  signal revealRequested(string outputName)
   readonly property string label: position.charAt(0).toUpperCase() + position.slice(1)
 
   function setPosition(value) {
