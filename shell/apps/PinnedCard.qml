@@ -13,7 +13,8 @@ Shell.Card {
   property real maximumLength: 10000
   property bool pickerOpen: false
   signal pickerRequested
-  signal launchRequested(var entry, bool below)
+  // mode: "switch" to an open window if there is one, open a "new" one, or one "below".
+  signal launchRequested(var entry, string mode)
   readonly property bool hovered: cardHovered
   property bool pressed: false
   readonly property bool compact: horizontal || collapseProgress >= 0.56
@@ -63,13 +64,17 @@ Shell.Card {
           id: app
           required property var modelData
           name: "Open " + modelData.name
-          onActivated: below => root.launchRequested(modelData, below)
+          onActivated: mode => root.launchRequested(modelData, mode)
           IconImage {
             anchors.centerIn: parent
             width: root.compact ? 22 : 26; height: width
             source: Apps.State.iconSource(app.modelData)
             asynchronous: true
             smooth: true
+          }
+          Apps.RunningDot {
+            entry: app.modelData
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -1 }
           }
         }
       }
@@ -99,7 +104,7 @@ Shell.Card {
     property string name
     property bool selected: false
     readonly property bool hovered: pointer.containsMouse
-    signal activated(bool below)
+    signal activated(string mode)
     width: root.buttonSize; height: root.buttonSize
     radius: width / 2
     color: hovered || selected ? Shell.Theme.workspaceControlHover : Qt.alpha(Shell.Theme.workspaceControlHover, 0)
@@ -108,14 +113,16 @@ Shell.Card {
     Behavior on scale { Shell.HoverAnimation {} }
     Accessible.role: Accessible.Button
     Accessible.name: name
-    Accessible.onPressAction: activated(false)
+    Accessible.onPressAction: activated("switch")
     MouseArea {
       id: pointer
       anchors.fill: parent
       hoverEnabled: true
+      acceptedButtons: Qt.LeftButton | Qt.MiddleButton
       onPressedChanged: root.pressed = pressed
       cursorShape: Qt.PointingHandCursor
-      onClicked: mouse => button.activated(!!(mouse.modifiers & Qt.ShiftModifier))
+      onClicked: mouse => button.activated(
+          mouse.modifiers & Qt.ShiftModifier ? "below" : mouse.button === Qt.MiddleButton ? "new" : "switch")
     }
   }
 }

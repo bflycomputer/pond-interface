@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import "apps" as Apps
 import "battery" as Battery
 import "calendar" as Calendar
+import "desktop" as Desktop
 import "settings" as Settings
 import "settings/appearance" as Appearance
 import "settings/system" as System
@@ -98,6 +99,18 @@ ShellRoot {
         imageSource: Appearance.State.wallpaperUrl
       }
       Settings.Window { menuScreen: modelData }
+      Desktop.DesktopWindow { screen: modelData }
+      LazyLoader {
+        active: Desktop.State.editingOutput === modelData.name
+        Scope {
+          Desktop.Backdrop { screen: modelData }
+          Desktop.Editor { screen: modelData }
+        }
+      }
+      LazyLoader {
+        active: Desktop.State.picking?.output === modelData.name
+        Desktop.AppsPickerWindow { screen: modelData }
+      }
     }
   }
 

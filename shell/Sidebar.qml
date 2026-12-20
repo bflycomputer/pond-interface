@@ -169,11 +169,12 @@ PanelWindow {
   readonly property bool pinnedPressed: horizontalBar.item ? horizontalBar.item.pinnedPressed : pinnedCard.pressed
   Timer { id: focusRelease; interval: 300 }
 
-  function launch(entry, below) {
+  function launch(entry, mode) {
     popup = "";
     focusRelease.restart();
-    if (below) NiriMsg.launchBelow(screen.name, () => entry.execute());
-    else entry.execute();
+    if (mode === "below") NiriMsg.launchBelow(screen.name, () => entry.execute());
+    else if (mode === "new") entry.execute();
+    else NiriMsg.openApp(entry);
   }
 
   Timer {
@@ -347,7 +348,7 @@ PanelWindow {
     collapseProgress: root.collapseProgress
     pickerOpen: root.popup === "apps"
     onPickerRequested: root.togglePopup("apps")
-    onLaunchRequested: (entry, below) => root.launch(entry, below)
+    onLaunchRequested: (entry, mode) => root.launch(entry, mode)
     x: mainStack.x
     // Centered on the screen unless the stacks above or below need the room.
     y: Math.round(Math.max(mainStack.y + mainStack.height + Theme.sidebarCardGap,

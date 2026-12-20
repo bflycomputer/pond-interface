@@ -50,7 +50,7 @@ Item {
     horizontal: true
     pickerOpen: root.bar.popup === "apps"
     onPickerRequested: root.bar.togglePopup("apps")
-    onLaunchRequested: (entry, below) => root.bar.launch(entry, below)
+    onLaunchRequested: (entry, mode) => root.bar.launch(entry, mode)
     // Centered on the screen unless the cards on either side need the room.
     x: Math.round(Math.max(startRow.width + Theme.sidebarCardGap,
         Math.min(endRow.x - Theme.sidebarCardGap - width, (root.width - width) / 2)))

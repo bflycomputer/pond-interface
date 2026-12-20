@@ -3,6 +3,7 @@ import QtQuick
 import "." as Appearance
 import ".." as Settings
 import "../display" as Display
+import "../../desktop" as Desktop
 import "../.." as Shell
 
 Settings.Modal {
@@ -111,6 +112,14 @@ Settings.Modal {
         Keys.onReturnPressed: toggled(!checked)
         Keys.onSpacePressed: toggled(!checked)
       }
+    }
+    Accordion {
+      objectName: "widgetsSection"
+      width: parent.width; title: "Desktop widgets"
+      readonly property int count: Desktop.State.on(Settings.State.outputName).length
+      summary: count ? String(count) : "None"
+      navigation: true
+      onToggled: { Desktop.State.edit(Settings.State.outputName); Settings.State.close(); }
     }
     Accordion {
       objectName: "brightnessSection"

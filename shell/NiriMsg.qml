@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Pond.Screenshot as Screenshot
+import "desktop" as Desktop
 
 Singleton {
   id: root
@@ -15,6 +16,8 @@ Singleton {
   property var dragOrigin: null
   property bool _workspaceLauncherOpen: false
   property var _launchWorkspace: null
+  // Window ids, most recently focused first.
+  property var _focusOrder: []
   property var _windows: ({})
   property var _appInfoCache: ({})
   property ListModel workspaceRows: ListModel {}
@@ -43,6 +46,22 @@ Singleton {
     _move(workspace.isFocused ? [] : [{ FocusWorkspace: { reference: { Id: workspaceId } } }], success => {
       if (success) Quickshell.execDetached(["vicinae", "open"]);
     });
+  }
+
+  function appWindows(entry) {
+    return Object.values(_windows).filter(w => w.appId
+        && DesktopEntries.heuristicLookup(w.appId)?.id === entry.id);
+  }
+
+  // Switch to the app's last used window, or open the app if it has none. When
+  // that window is already the one in use, move on to the app's next window.
+  function openApp(entry) {
+    const age = id => { const index = _focusOrder.indexOf(id); return index < 0 ? Infinity : index; };
+    const windows = appWindows(entry).sort((a, b) => age(a.id) - age(b.id) || a.id - b.id);
+    if (!windows.length) { entry.execute(); return; }
+    const inUse = windows[0].id === _focusOrder[0]
+        && workspaces.some(w => w.id === windows[0].workspaceId && w.isFocused);
+    focusWindow((inUse && windows.length > 1 ? windows[windows.length - 1] : windows[0]).id);
   }
 
   // Go to the workspace below the one shown on this output, then run launch().
@@ -271,6 +290,8 @@ Singleton {
       const launching = a.id === _launchWorkspace;
       if (a.focused) _launchWorkspace = null;
       if (a.focused && !launching && target && !target.isFocused && !dragOrigin && !overviewOpen
+          // The launcher would cover the desktop's widgets.
+          && !Desktop.State.on(target.output).length
           && !Object.values(_windows).some(w => w.workspaceId === a.id)) {
         _workspaceLauncherOpen = true;
         Quickshell.execDetached(["vicinae", "open"]);
@@ -283,10 +304,13 @@ Singleton {
       const wins = {};
       for (const w of ev.WindowsChanged.windows)
         wins[w.id] = _mapWindow(w);
+      const time = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9;
+      _focusOrder = ev.WindowsChanged.windows.slice().sort((a, b) => time(b) - time(a)).map(w => w.id);
       _windows = wins;
     } else if (ev.WindowOpenedOrChanged) {
       const w = _mapWindow(ev.WindowOpenedOrChanged.window);
       const wins = Object.assign({}, _windows);
+      if (w.isFocused) _noteFocus(w.id);
       if (w.isFocused)
         for (const id in wins) wins[id] = Object.assign({}, wins[id], { isFocused: false });
       wins[w.id] = w;
@@ -295,9 +319,11 @@ Singleton {
       const wins = Object.assign({}, _windows);
       delete _agents[wins[ev.WindowClosed.id]?.pid];
       delete wins[ev.WindowClosed.id];
+      _focusOrder = _focusOrder.filter(id => id !== ev.WindowClosed.id);
       _windows = wins;
     } else if (ev.WindowFocusChanged) {
       const focused = ev.WindowFocusChanged.id;
+      if (focused !== null) _noteFocus(focused);
       const wins = {};
       for (const id in _windows)
         wins[id] = Object.assign({}, _windows[id], { isFocused: _windows[id].id === focused });
@@ -321,6 +347,8 @@ Singleton {
     }
     _recompute();
   }
+
+  function _noteFocus(id) { _focusOrder = [id].concat(_focusOrder.filter(other => other !== id)); }
 
   function _mapWindow(w) {
     return {
