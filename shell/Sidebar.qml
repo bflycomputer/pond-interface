@@ -154,6 +154,21 @@ PanelWindow {
     popup = popup === name ? "" : name;
   }
 
+  // Only a surface with keyboard focus is told that Shift is held. Accept focus
+  // for a click on the pinned apps, then give it back for the app being opened.
+  // Hover alone can miss a bar that slid in under a resting pointer, so a press
+  // asks for focus as well.
+  readonly property bool pinnedHovered: horizontalBar.item ? horizontalBar.item.pinnedHovered : pinnedCard.hovered
+  readonly property bool pinnedPressed: horizontalBar.item ? horizontalBar.item.pinnedPressed : pinnedCard.pressed
+  Timer { id: focusRelease; interval: 300 }
+
+  function launch(entry, below) {
+    popup = "";
+    focusRelease.restart();
+    if (below) NiriMsg.launchBelow(screen.name, () => entry.execute());
+    else entry.execute();
+  }
+
   Timer {
     id: panelSwitchDelay
     interval: 200
@@ -217,8 +232,9 @@ PanelWindow {
   }
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "pond-sidebar"
-  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active
-      ? WlrKeyboardFocus.Exclusive : panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active || (pinnedPressed && !focusRelease.running)
+      ? WlrKeyboardFocus.Exclusive
+      : panelOpen || (pinnedHovered && !focusRelease.running) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   WlrLayershell.exclusionMode: ExclusionMode.Normal
   exclusiveZone: Placement.autohide ? 0 : Placement.horizontal ? Placement.reserved
       : Theme.sidebarOuterMargin + (expanded
@@ -324,6 +340,7 @@ PanelWindow {
     collapseProgress: root.collapseProgress
     pickerOpen: root.popup === "apps"
     onPickerRequested: root.togglePopup("apps")
+    onLaunchRequested: (entry, below) => root.launch(entry, below)
     x: mainStack.x
     // Centered on the screen unless the stacks above or below need the room.
     y: Math.round(Math.max(mainStack.y + mainStack.height + Theme.sidebarCardGap,

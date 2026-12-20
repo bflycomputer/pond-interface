@@ -14,6 +14,7 @@ Singleton {
   property bool overviewOpen: false
   property var dragOrigin: null
   property bool _workspaceLauncherOpen: false
+  property var _launchWorkspace: null
   property var _windows: ({})
   property var _appInfoCache: ({})
   property ListModel workspaceRows: ListModel {}
@@ -42,6 +43,22 @@ Singleton {
     _move(workspace.isFocused ? [] : [{ FocusWorkspace: { reference: { Id: workspaceId } } }], success => {
       if (success) Quickshell.execDetached(["vicinae", "open"]);
     });
+  }
+
+  // Go to the workspace below the one shown on this output, then run launch().
+  // The last workspace is always empty, so from there the app opens in place.
+  function launchBelow(outputName, launch) {
+    const onOutput = workspaces.filter(w => w.output === outputName).sort((a, b) => a.idx - b.idx);
+    const current = onOutput.find(w => w.isActive);
+    const target = onOutput.find(w => w.idx > current?.idx) ?? current;
+    if (!target || target.isFocused) { launch(); return; }
+    // An app is on its way, so do not open the launcher on an empty workspace.
+    _launchWorkspace = target.id;
+    const started = _move([{ FocusWorkspace: { reference: { Id: target.id } } }], success => {
+      if (!success) _launchWorkspace = null;
+      launch();
+    });
+    if (!started) { _launchWorkspace = null; launch(); }
   }
 
   function moveWindow(id, workspaceId, slot, done) {
@@ -251,7 +268,9 @@ Singleton {
         isActive: target && w.output === target.output ? w.id === a.id : w.isActive,
         isFocused: a.focused ? w.id === a.id : w.isFocused
       }));
-      if (a.focused && target && !target.isFocused && !dragOrigin && !overviewOpen
+      const launching = a.id === _launchWorkspace;
+      if (a.focused) _launchWorkspace = null;
+      if (a.focused && !launching && target && !target.isFocused && !dragOrigin && !overviewOpen
           && !Object.values(_windows).some(w => w.workspaceId === a.id)) {
         _workspaceLauncherOpen = true;
         Quickshell.execDetached(["vicinae", "open"]);

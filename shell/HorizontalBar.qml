@@ -17,6 +17,8 @@ Item {
   readonly property alias controls: controls
   readonly property real notificationCenterX: x + parent.x + endRow.x
       + notificationCard.x + notificationCard.width / 2
+  readonly property bool pinnedHovered: pinnedCard.hovered
+  readonly property bool pinnedPressed: pinnedCard.pressed
   readonly property real pinnedCenterX: x + parent.x + pinnedCard.x + pinnedCard.width / 2
   readonly property var blurRegions: [clock.blurRegion, map.blurRegion, player.blurRegion,
     installsCard.blurRegion, notificationCard.blurRegion, controls.blurRegion,
@@ -48,6 +50,7 @@ Item {
     horizontal: true
     pickerOpen: root.bar.popup === "apps"
     onPickerRequested: root.bar.togglePopup("apps")
+    onLaunchRequested: (entry, below) => root.bar.launch(entry, below)
     // Centered on the screen unless the cards on either side need the room.
     x: Math.round(Math.max(startRow.width + Theme.sidebarCardGap,
         Math.min(endRow.x - Theme.sidebarCardGap - width, (root.width - width) / 2)))

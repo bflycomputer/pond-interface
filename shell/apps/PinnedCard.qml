@@ -13,8 +13,12 @@ Shell.Card {
   property real maximumLength: 10000
   property bool pickerOpen: false
   signal pickerRequested
+  signal launchRequested(var entry, bool below)
+  readonly property bool hovered: cardHovered
+  property bool pressed: false
   readonly property bool compact: horizontal || collapseProgress >= 0.56
-  readonly property int count: Apps.State.pinned.length + 1
+  readonly property bool empty: Apps.State.pinned.length === 0
+  readonly property int count: Math.max(1, Apps.State.pinned.length)
   readonly property int buttonSize: compact ? 32 : Shell.Theme.workspaceControlSize
   readonly property int columns: horizontal ? count : compact ? 1 : Shell.Theme.workspaceGridColumns
   readonly property real naturalLength: (horizontal ? grid.width : grid.height) + 16
@@ -59,7 +63,7 @@ Shell.Card {
           id: app
           required property var modelData
           name: "Open " + modelData.name
-          onActivated: modelData.execute()
+          onActivated: below => root.launchRequested(modelData, below)
           IconImage {
             anchors.centerIn: parent
             width: root.compact ? 22 : 26; height: width
@@ -70,6 +74,7 @@ Shell.Card {
         }
       }
       AppButton {
+        visible: root.empty
         name: "Pin apps"
         selected: root.pickerOpen
         onActivated: root.pickerRequested()
@@ -83,7 +88,7 @@ Shell.Card {
     }
   }
 
-  // Right-click anywhere on the pill also opens the list, to unpin apps.
+  // Right-click anywhere on the pill opens the list, to pin more or unpin.
   TapHandler {
     acceptedButtons: Qt.RightButton
     onTapped: root.pickerRequested()
@@ -94,7 +99,7 @@ Shell.Card {
     property string name
     property bool selected: false
     readonly property bool hovered: pointer.containsMouse
-    signal activated
+    signal activated(bool below)
     width: root.buttonSize; height: root.buttonSize
     radius: width / 2
     color: hovered || selected ? Shell.Theme.workspaceControlHover : Qt.alpha(Shell.Theme.workspaceControlHover, 0)
@@ -103,13 +108,14 @@ Shell.Card {
     Behavior on scale { Shell.HoverAnimation {} }
     Accessible.role: Accessible.Button
     Accessible.name: name
-    Accessible.onPressAction: activated()
+    Accessible.onPressAction: activated(false)
     MouseArea {
       id: pointer
       anchors.fill: parent
       hoverEnabled: true
+      onPressedChanged: root.pressed = pressed
       cursorShape: Qt.PointingHandCursor
-      onClicked: button.activated()
+      onClicked: mouse => button.activated(!!(mouse.modifiers & Qt.ShiftModifier))
     }
   }
 }
