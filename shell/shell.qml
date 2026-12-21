@@ -131,6 +131,7 @@ ShellRoot {
       Battery.Window { bar: sidebar }
       Battery.Notification { bar: sidebar; above: toast }
       PanelDismissWindow { bar: sidebar }
+      SidebarEdge { bar: sidebar }
     }
   }
 }

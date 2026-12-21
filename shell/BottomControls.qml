@@ -25,7 +25,21 @@ Card {
   property bool settingsOpen: false
   property bool wifiHoverRetained: false
   property bool keyboardVolumeVisible: false
+  // While the shell holds keyboard focus niri reports no active window. Keep the
+  // last one then: otherwise the bar drops under a fullscreen window, focus goes
+  // back to that window, the bar rises again, and it flickers.
+  property bool shellFocused: false
+  onShellFocusedChanged: if (!shellFocused) focusGrace.restart()
+  Timer { id: focusGrace; interval: 300 }
+  property QtObject lastToplevel: null
+  Connections {
+    target: ToplevelManager
+    function onActiveToplevelChanged() {
+      if (ToplevelManager.activeToplevel !== null) root.lastToplevel = ToplevelManager.activeToplevel;
+    }
+  }
   readonly property var activeToplevel: ToplevelManager.activeToplevel
+      ?? (shellFocused || focusGrace.running ? lastToplevel : null)
   readonly property bool fullscreenCovered: activeToplevel !== null && activeToplevel.fullscreen
       && QsWindow.window !== null && activeToplevel.screens.some(s => s.name === QsWindow.window.screen.name)
   readonly property bool collapsed: collapseProgress >= 0.56
@@ -57,7 +71,10 @@ Card {
   readonly property bool wifiPresentationRequested: wifiHovered || wifiOpen
   readonly property bool wifiMetricsVisible: wifiMetrics.visible
   onWifiMetricsVisibleChanged: Wifi.State.setRateConsumer(root, wifiMetricsVisible)
-  Component.onCompleted: Wifi.State.setRateConsumer(root, wifiMetricsVisible)
+  Component.onCompleted: {
+    Wifi.State.setRateConsumer(root, wifiMetricsVisible);
+    lastToplevel = ToplevelManager.activeToplevel;
+  }
   Component.onDestruction: Wifi.State.setRateConsumer(root, false)
   readonly property bool soundSliderRequested: !soundOpen && !wifiPresentationRequested
       && collapseProgress <= 0.001

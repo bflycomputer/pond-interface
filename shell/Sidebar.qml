@@ -23,7 +23,12 @@ PanelWindow {
   readonly property bool held: panelOpen || popup !== ""
       || (Notifications.State.panelOpen && Notifications.State.panelOutputName === screen?.name)
       || workspacesCard.dragSession.active || Screenshot.State.dragging
-  readonly property bool revealed: !Placement.autohide || barHover.hovered || held || summoned || linger.running
+  // Over a fullscreen window the bar always hides, so it does not cover the window.
+  readonly property bool hides: Placement.autohide || fullscreenCovered
+  readonly property bool revealed: !hides || barHover.hovered || held || summoned || linger.running
+      || (bottomEdgeHovered && fullscreenCovered)
+  // Set by SidebarEdge: in fullscreen, hovering the bottom screen edge brings the bar out.
+  property bool bottomEdgeHovered: false
   // Brought out by the keybind. Stays until pressed again or the pointer visits and leaves.
   property bool summoned: false
   property real reveal: revealed ? 1 : 0
@@ -47,7 +52,7 @@ PanelWindow {
     }
     function onAutohideChanged() { root.summoned = false; root.peek(1500); }
     function onRevealRequested(outputName) {
-      if (!Placement.autohide || outputName !== root.screen.name) return;
+      if (!root.hides || outputName !== root.screen.name) return;
       linger.stop();
       root.summoned = !root.summoned;
     }
@@ -73,7 +78,9 @@ PanelWindow {
   readonly property real toastShift: Placement.horizontal && activePanel ? activePanel.width + 10 : 0
 
   readonly property int edgeStrip: 3
-  readonly property real inputDepth: !revealed ? edgeStrip
+  // In fullscreen only the bottom edge reveals the bar; SidebarEdge covers it
+  // unless the bar itself sits there.
+  readonly property real inputDepth: !revealed ? (fullscreenCovered && !Placement.atBottom ? 0 : edgeStrip)
       : Placement.horizontal ? barInset + 8
       : panelOpen ? implicitWidth
       : Math.ceil(Theme.sidebarOuterMargin + Math.max(cardWidth,
@@ -83,7 +90,7 @@ PanelWindow {
       : Qt.rect(Placement.mirrored ? width - inputDepth : 0, 0, inputDepth, height)
   // An auto-hidden bar keeps its gap, so crossing it does not hide the bar.
   readonly property rect gapRect: {
-    if (Placement.horizontal || Placement.autohide) return Qt.rect(0, 0, 0, 0);
+    if (Placement.horizontal || hides) return Qt.rect(0, 0, 0, 0);
     const top = Math.ceil(mainStack.y + mainStack.height);
     return Qt.rect(0, top, width, Math.max(0, Math.floor(bottomStack.y) - top));
   }
@@ -238,11 +245,13 @@ PanelWindow {
     top: !Placement.atBottom
     bottom: Placement.position !== "top"
   }
-  WlrLayershell.layer: WlrLayer.Top
+  // Fullscreen windows are drawn above the top layer.
+  WlrLayershell.layer: fullscreenCovered ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "pond-sidebar"
-  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active || (pinnedPressed && !focusRelease.running)
+  readonly property int focusMode: workspacesCard.dragSession.active || (pinnedPressed && !focusRelease.running)
       ? WlrKeyboardFocus.Exclusive
       : panelOpen || (pinnedHovered && !focusRelease.running) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  WlrLayershell.keyboardFocus: focusMode
   WlrLayershell.exclusionMode: ExclusionMode.Normal
   exclusiveZone: Placement.autohide ? 0 : Placement.horizontal ? Placement.reserved
       : Theme.sidebarOuterMargin + (expanded
@@ -384,6 +393,7 @@ PanelWindow {
       wifiOpen: wifiPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name
+      shellFocused: root.focusMode !== WlrKeyboardFocus.None || root.held
       onWifiClicked: root.togglePanel("wifi")
       onSoundClicked: root.togglePanel("audio")
       onSettingsClicked: Settings.State.toggle(root.screen.name)
