@@ -86,9 +86,11 @@ Item {
       floating: true
       barCollapsed: root.compact
       wifiOpen: root.settingsPanels.wifi.opened
+      vpnOpen: root.settingsPanels.vpn.opened
       soundOpen: root.settingsPanels.audio.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.bar.screen.name
       onWifiClicked: root.bar.togglePanel("wifi")
+      onVpnClicked: root.bar.togglePanel("vpn")
       onSoundClicked: root.bar.togglePanel("audio")
       onSettingsClicked: Settings.State.toggle(root.bar.screen.name)
       onCollapseClicked: root.bar.toggleRequested()

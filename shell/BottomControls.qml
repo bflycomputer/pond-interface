@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "audio" as Audio
+import "vpn" as Vpn
 import "wifi" as Wifi
 
 Card {
@@ -15,12 +16,16 @@ Card {
   signal collapseClicked
   readonly property real widthProgress: Theme.collapseWidth(collapseProgress)
   readonly property real heightProgress: Theme.collapseHeight(collapseProgress)
-  width: Theme.lerp(156, 48, widthProgress)
-  height: Theme.lerp(openExpandedHeight, 168, heightProgress)
+  // A horizontal bar has room to give every button its full width; in the
+  // sidebar the card matches the other cards and the buttons share it.
+  readonly property real expandedWidth: horizontal ? 12 + 36 * slotCount : Theme.sidebarCardExpandedWidth
+  width: Theme.lerp(expandedWidth, 48, widthProgress)
+  height: Theme.lerp(openExpandedHeight, 8 + 40 * slotCount, heightProgress)
   contentClipped: false
   radius: Theme.translucent ? Theme.lerp(12, 16, heightProgress) : Theme.sidebarCardRadius
 
   property bool wifiOpen: false
+  property bool vpnOpen: false
   property bool soundOpen: false
   property bool settingsOpen: false
   property bool wifiHoverRetained: false
@@ -54,6 +59,7 @@ Card {
   readonly property string requestedReveal: horizontal ? "" : wifiPresentationRequested ? "wifi"
       : soundSliderRequested ? "sound" : ""
   signal wifiClicked
+  signal vpnClicked
   signal settingsClicked
   signal soundClicked
 
@@ -125,7 +131,7 @@ Card {
   Slider {
     id: compactSoundSlider
     z: 2
-    x: 12
+    x: Math.round((root.width - width) / 2)
     y: 4
     width: 132
     height: 32
@@ -282,54 +288,67 @@ Card {
     }
   }
 
-  readonly property var icons: [
-      { icon: Wifi.State.statusIcon,
+  readonly property var slots: [
+      { key: "wifi", name: "Wi-Fi", icon: Wifi.State.statusIcon,
         width: Wifi.State.statusIcon.startsWith("wifi/signal-") ? 13.9972 : 14,
         height: Wifi.State.statusIcon.startsWith("wifi/signal-") ? 10.2141 : 14 },
-      { icon: "sound.svg", width: 14, height: 14 },
-      { icon: "settings.svg", width: 13.6667, height: 11.9167 },
-      { icon: "", width: 10.1572, height: 12.3327 }
+      { key: "vpn", name: "VPN", icon: Vpn.State.anyActive ? "vpn/on.svg" : "vpn/off.svg",
+        width: 14, height: 14 },
+      { key: "sound", name: "Sound", icon: "sound.svg", width: 14, height: 14 },
+      { key: "settings", name: "Settings", icon: "settings.svg", width: 13.6667, height: 11.9167 },
+      { key: "collapse", name: "", icon: "", width: 10.1572, height: 12.3327 }
   ]
+  readonly property int slotCount: slots.length
+  readonly property int lastSlot: slotCount - 1
+  // The end buttons are 2px wider than the ones between them.
+  readonly property real slotWidth: (expandedWidth - 12) / slotCount
+  function slotX(slot) {
+    return 4 + (slot > 0 ? slotWidth + 2 + (slot - 1) * slotWidth : 0);
+  }
   Repeater {
-    model: 7
+    model: root.slotCount * 2
     IconButton {
       id: action
       required property int index
-      readonly property bool vertical: index > 3
-      readonly property int slot: vertical ? index - 4 : index
-      readonly property var modelData: root.icons[slot]
-      opacity: !vertical && slot === 3 ? 1
+      readonly property bool vertical: index >= root.slotCount
+      readonly property int slot: vertical ? index - root.slotCount : index
+      readonly property var modelData: root.slots[slot]
+      readonly property string key: modelData.key
+      readonly property bool first: slot === 0
+      readonly property bool last: slot === root.lastSlot
+      opacity: !vertical && last ? 1
           : vertical ? (root.collapsed ? Theme.clamp01((y + 8) / 12) : 0)
           : Theme.clamp01((x + 8) / 12)
       visible: opacity > 0.001
-      x: vertical ? 4 : [4, 42, 78, 114][slot] - 110 * root.widthProgress
-      y: vertical ? root.height - 44 - (3 - slot) * 40 : root.height - 44
-      width: vertical ? 40 : Theme.lerp(slot === 0 || slot === 3 ? 38 : 36, 40, root.widthProgress)
+      x: vertical ? 4 : root.slotX(slot) - (root.slotX(root.lastSlot) - 4) * root.widthProgress
+      y: vertical ? root.height - 44 - (root.lastSlot - slot) * 40 : root.height - 44
+      width: vertical ? 40 : Theme.lerp(first || last ? root.slotWidth + 2 : root.slotWidth, 40, root.widthProgress)
       height: 40
       enabled: opacity > 0.5
       onHoveredChanged: {
-        if (slot === 0) root.wifiButtonHovered = hovered;
-        else if (slot === 1) root.soundButtonHovered = hovered;
+        if (key === "wifi") root.wifiButtonHovered = hovered;
+        else if (key === "sound") root.soundButtonHovered = hovered;
       }
-      readonly property bool selected: slot === 0 ? root.wifiOpen : slot === 1 ? root.soundOpen : slot === 2 && root.settingsOpen
-      restingOpacity: selected || (slot === 1 && root.keyboardVolumeVisible)
+      readonly property bool selected: key === "wifi" ? root.wifiOpen : key === "vpn" ? root.vpnOpen
+          : key === "sound" ? root.soundOpen : key === "settings" && root.settingsOpen
+      restingOpacity: selected || (key === "sound" && root.keyboardVolumeVisible)
           || (Theme.translucent && !root.soundSliderContentVisible) ? 1 : 0.6
       iconSource: modelData.icon ? Qt.resolvedUrl("assets/" + modelData.icon) : ""
       iconWidth: modelData.width
       iconHeight: modelData.height
       onClicked: {
-        if (slot === 0) root.wifiClicked();
-        else if (slot === 1) root.soundClicked();
-        else if (slot === 2) root.settingsClicked();
+        if (key === "wifi") root.wifiClicked();
+        else if (key === "vpn") root.vpnClicked();
+        else if (key === "sound") root.soundClicked();
+        else if (key === "settings") root.settingsClicked();
         else root.collapseClicked();
       }
       Accessible.role: Accessible.Button
-      Accessible.name: slot === 0 ? "Wi-Fi" : slot === 1 ? "Sound"
-          : slot === 2 ? "Settings" : !root.barCollapsed ? "Collapse sidebar" : "Expand sidebar"
+      Accessible.name: modelData.name || (!root.barCollapsed ? "Collapse sidebar" : "Expand sidebar")
       Accessible.onPressAction: action.clicked()
 
       WheelHandler {
-        enabled: action.slot === 1
+        enabled: action.key === "sound"
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => Audio.State.adjustOutputVolume(
             (event.inverted ? -1 : 1) * event.angleDelta.y / 120 * 0.01)
@@ -338,19 +357,19 @@ Card {
       Rectangle {
         anchors.fill: parent
         z: -1
-        topLeftRadius: action.slot === 0 ? 12 : 4
-        topRightRadius: action.slot === 0 ? Theme.lerp(4, 12, root.collapseProgress)
-            : action.slot === 3 ? Theme.lerp(12, 4, root.collapseProgress) : 4
-        bottomLeftRadius: action.slot === 0 ? Theme.lerp(12, 4, root.collapseProgress)
-            : action.slot === 3 ? Theme.lerp(4, 12, root.collapseProgress) : 4
-        bottomRightRadius: action.slot === 3 ? 12 : 4
+        topLeftRadius: action.first ? 12 : 4
+        topRightRadius: action.first ? Theme.lerp(4, 12, root.collapseProgress)
+            : action.last ? Theme.lerp(12, 4, root.collapseProgress) : 4
+        bottomLeftRadius: action.first ? Theme.lerp(12, 4, root.collapseProgress)
+            : action.last ? Theme.lerp(4, 12, root.collapseProgress) : 4
+        bottomRightRadius: action.last ? 12 : 4
         color: action.selected ? Theme.colors.sidebarButtonSelected
             : action.hovered ? Theme.colors.sidebarButtonHover : Theme.colors.sidebarButtonRest
         Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
       }
 
       Repeater {
-        model: action.slot === 3 ? 2 : 0
+        model: action.key === "collapse" ? 2 : 0
         Image {
           required property int index
           anchors.centerIn: parent

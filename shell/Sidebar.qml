@@ -5,6 +5,7 @@ import "apps" as Apps
 import "audio" as Audio
 import "bluetooth" as Bluetooth
 import "settings" as Settings
+import "vpn" as Vpn
 import "wifi" as Wifi
 import "calendar" as Calendar
 import "media" as Media
@@ -135,10 +136,10 @@ PanelWindow {
   readonly property real notificationCardCenterX: horizontalBar.item ? horizontalBar.item.notificationCenterX : 0
   readonly property bool fullscreenCovered: controls.fullscreenCovered
 
-  readonly property bool panelOpen: wifiPanel.opened || audioPanel.opened || bluetoothPanel.opened
-  readonly property var activePanel: wifiPanel.opened ? wifiPanel : audioPanel.opened ? audioPanel : bluetoothPanel.opened ? bluetoothPanel : null
+  readonly property bool panelOpen: wifiPanel.opened || vpnPanel.opened || audioPanel.opened || bluetoothPanel.opened
+  readonly property var activePanel: wifiPanel.opened ? wifiPanel : vpnPanel.opened ? vpnPanel : audioPanel.opened ? audioPanel : bluetoothPanel.opened ? bluetoothPanel : null
   property string pendingPanel: ""
-  readonly property var panels: ({wifi: wifiPanel, audio: audioPanel, bluetooth: bluetoothPanel})
+  readonly property var panels: ({wifi: wifiPanel, vpn: vpnPanel, audio: audioPanel, bluetooth: bluetoothPanel})
 
   function dismissPanels() {
     panelSwitchDelay.stop();
@@ -230,7 +231,7 @@ PanelWindow {
     regions: (horizontalBar.item ? horizontalBar.item.blurRegions
         : [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
            notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion, pinnedCard.blurRegion])
-        .concat([wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
+        .concat([wifiPanel.blurRegion, vpnPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
   }
   // Never resize the surface while it is visible: content placed from its right
   // or bottom edge would show in the wrong spot until the next frame. It always
@@ -335,6 +336,14 @@ PanelWindow {
     transformOrigin: root.panelOrigin
   }
 
+  Vpn.Panel {
+    id: vpnPanel
+    x: root.panelX(vpnPanel)
+    y: root.panelY(vpnPanel)
+    z: 80
+    transformOrigin: root.panelOrigin
+  }
+
   Audio.Panel {
     id: audioPanel
     x: root.panelX(audioPanel)
@@ -391,10 +400,12 @@ PanelWindow {
       collapseProgress: root.collapseProgress
       floating: root.floating
       wifiOpen: wifiPanel.opened
+      vpnOpen: vpnPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name
       shellFocused: root.focusMode !== WlrKeyboardFocus.None || root.held
       onWifiClicked: root.togglePanel("wifi")
+      onVpnClicked: root.togglePanel("vpn")
       onSoundClicked: root.togglePanel("audio")
       onSettingsClicked: Settings.State.toggle(root.screen.name)
       onCollapseClicked: root.toggleRequested()
