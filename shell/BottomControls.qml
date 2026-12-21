@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "audio" as Audio
+import "bluetooth" as Bluetooth
 import "vpn" as Vpn
 import "wifi" as Wifi
 
@@ -25,6 +26,7 @@ Card {
   radius: Theme.translucent ? Theme.lerp(12, 16, heightProgress) : Theme.sidebarCardRadius
 
   property bool wifiOpen: false
+  property bool bluetoothOpen: false
   property bool vpnOpen: false
   property bool soundOpen: false
   property bool settingsOpen: false
@@ -59,6 +61,7 @@ Card {
   readonly property string requestedReveal: horizontal ? "" : wifiPresentationRequested ? "wifi"
       : soundSliderRequested ? "sound" : ""
   signal wifiClicked
+  signal bluetoothClicked
   signal vpnClicked
   signal settingsClicked
   signal soundClicked
@@ -292,6 +295,7 @@ Card {
       { key: "wifi", name: "Wi-Fi", icon: Wifi.State.statusIcon,
         width: Wifi.State.statusIcon.startsWith("wifi/signal-") ? 13.9972 : 14,
         height: Wifi.State.statusIcon.startsWith("wifi/signal-") ? 10.2141 : 14 },
+      { key: "bluetooth", name: "Bluetooth", icon: "bluetooth/bluetooth.svg", width: 16, height: 16 },
       { key: "vpn", name: "VPN", icon: Vpn.State.anyActive ? "vpn/on.svg" : "vpn/off.svg",
         width: 14, height: 14 },
       { key: "sound", name: "Sound", icon: "sound.svg", width: 14, height: 14 },
@@ -330,6 +334,7 @@ Card {
         else if (key === "sound") root.soundButtonHovered = hovered;
       }
       readonly property bool selected: key === "wifi" ? root.wifiOpen : key === "vpn" ? root.vpnOpen
+          : key === "bluetooth" ? root.bluetoothOpen
           : key === "sound" ? root.soundOpen : key === "settings" && root.settingsOpen
       restingOpacity: selected || (key === "sound" && root.keyboardVolumeVisible)
           || (Theme.translucent && !root.soundSliderContentVisible) ? 1 : 0.6
@@ -338,6 +343,7 @@ Card {
       iconHeight: modelData.height
       onClicked: {
         if (key === "wifi") root.wifiClicked();
+        else if (key === "bluetooth") root.bluetoothClicked();
         else if (key === "vpn") root.vpnClicked();
         else if (key === "sound") root.soundClicked();
         else if (key === "settings") root.settingsClicked();

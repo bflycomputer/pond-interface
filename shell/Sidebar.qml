@@ -400,11 +400,13 @@ PanelWindow {
       collapseProgress: root.collapseProgress
       floating: root.floating
       wifiOpen: wifiPanel.opened
+      bluetoothOpen: bluetoothPanel.opened
       vpnOpen: vpnPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name
       shellFocused: root.focusMode !== WlrKeyboardFocus.None || root.held
       onWifiClicked: root.togglePanel("wifi")
+      onBluetoothClicked: root.togglePanel("bluetooth")
       onVpnClicked: root.togglePanel("vpn")
       onSoundClicked: root.togglePanel("audio")
       onSettingsClicked: Settings.State.toggle(root.screen.name)
