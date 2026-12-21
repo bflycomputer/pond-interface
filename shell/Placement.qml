@@ -3,12 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Which screen edge the sidebar lives on, and whether it hides until hovered.
+// Which screen edge the sidebar lives on, whether it hides until hovered,
+// and whether it is expanded or compact (Super+B).
 Singleton {
   id: root
   readonly property var positions: ["top", "right", "left", "bottom"]
   property string position: "left"
   property bool autohide: true
+  property bool expanded: true
   readonly property bool horizontal: position === "top" || position === "bottom"
   readonly property bool mirrored: position === "right"
   readonly property bool atBottom: position === "bottom"
@@ -29,8 +31,14 @@ Singleton {
     autohide = value;
     save();
   }
+  function setExpanded(value) {
+    if (expanded === value) return;
+    expanded = value;
+    save();
+  }
+  function toggleExpanded() { setExpanded(!expanded); }
   function save() {
-    file.setText(JSON.stringify({position: position, autohide: autohide}) + "\n");
+    file.setText(JSON.stringify({position: position, autohide: autohide, expanded: expanded}) + "\n");
   }
 
   FileView {
@@ -45,6 +53,7 @@ Singleton {
         const saved = JSON.parse(text());
         if (root.positions.includes(saved.position)) root.position = saved.position;
         if (typeof saved.autohide === "boolean") root.autohide = saved.autohide;
+        if (typeof saved.expanded === "boolean") root.expanded = saved.expanded;
       } catch (e) { console.warn("Sidebar placement:", e); }
     }
   }

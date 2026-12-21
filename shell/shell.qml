@@ -16,7 +16,6 @@ import Pond.System
 
 ShellRoot {
   id: root
-  property bool expanded: true
 
   Shortcuts {}
 
@@ -68,7 +67,7 @@ ShellRoot {
 
   IpcHandler {
     target: "sidebar"
-    function toggle() { root.expanded = !root.expanded; }
+    function toggle() { Placement.toggleExpanded(); }
     // Bring an auto-hidden sidebar out as if hovered, or send it back.
     function reveal() { Placement.revealRequested(Displays.sidebarFor(NiriMsg.focusedOutputName)); }
   }
@@ -121,8 +120,8 @@ ShellRoot {
       Sidebar {
         id: sidebar
         screen: modelData
-        expanded: root.expanded
-        onToggleRequested: root.expanded = !root.expanded
+        expanded: Placement.expanded
+        onToggleRequested: Placement.toggleExpanded()
       }
       Notifications.ToastWindow { id: toast; bar: sidebar }
       Notifications.CenterWindow { bar: sidebar }
