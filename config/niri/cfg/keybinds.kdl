@@ -122,6 +122,7 @@ binds {
     // ─── Screenshots ───
     Mod+S                               { screenshot; }
     Mod+Shift+S                         { screenshot; } // familiar for windows users
+    Print                               { screenshot; }
 
     // ─── Emergency Escape Key ───
     // Use this when a fullscreen app blocks your keybinds.
