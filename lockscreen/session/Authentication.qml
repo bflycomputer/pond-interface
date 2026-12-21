@@ -2,18 +2,23 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Pond.System
 
 AuthSession {
     id: root
 
     property bool probePamService: true
     property string pamConfig: Quickshell.env("POND_PAM_SERVICE") || "login"
+    readonly property int maxFingerprintFailures: 3
+
+    signal fingerprintMatched
 
     readonly property string pamConfigDirectory: "/etc/pam.d"
     backend: nativePam
     successResult: PamResult.Success
     failedResult: PamResult.Failed
     maxTriesResult: PamResult.MaxTries
+    onSucceeded: fingerprint.abort()
 
     Component.onCompleted: {
         if (!probePamService)
@@ -52,5 +57,27 @@ AuthSession {
         // An empty user makes PamContext resolve getuid() itself. Avoid trusting
         // a mutable environment variable for the authentication identity.
         user: ""
+    }
+
+    PamContext {
+        id: fingerprint
+        property int failures: 0
+        configDirectory: "pam.d"
+        config: "fingerprint"
+        user: ""
+        Component.onCompleted: start()
+        onCompleted: result => {
+            if (result === PamResult.Success)
+                root.fingerprintMatched();
+            else if (result === PamResult.MaxTries && ++failures < root.maxFingerprintFailures)
+                start();
+        }
+    }
+
+    Logind {
+        onPreparingForSleepChanged: {
+            if (!preparingForSleep && !fingerprint.active && fingerprint.failures < root.maxFingerprintFailures)
+                fingerprint.start();
+        }
     }
 }

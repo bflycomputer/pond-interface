@@ -27,6 +27,15 @@ Item {
         frontend.authenticationFailed();
     }
 
+    function approve() {
+        phase = "approving";
+        authentication.pamReady = false;
+        transitionFailed = false;
+        frontend.authenticationSucceeded();
+        successDeadline.restart();
+        transition.active = true;
+    }
+
     function tryHandoff() {
         if (phase !== "waiting")
             return;
@@ -76,14 +85,15 @@ Item {
     Connections {
         target: root.authentication
         function onSucceeded() {
-            if (root.phase !== "authenticating")
+            if (root.phase === "authenticating")
+                root.approve();
+        }
+        function onFingerprintMatched() {
+            if (root.phase === "editing")
+                root.frontend.controller.beginAuthentication(root.frontend.currentText.length);
+            else if (root.phase !== "authenticating")
                 return;
-            root.phase = "approving";
-            root.authentication.pamReady = false;
-            root.transitionFailed = false;
-            root.frontend.authenticationSucceeded();
-            successDeadline.restart();
-            root.transition.active = true;
+            root.approve();
         }
         function onRejected(result) { root.reject(); }
         function onAuthenticationError(message) {
