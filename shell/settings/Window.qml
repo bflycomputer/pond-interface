@@ -264,7 +264,7 @@ PanelWindow {
     sourceComponent: ({
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
       system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, security: securityPage, fingerprints: fingerprintsPage, enroll: enrollPage,
-      lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage
+      lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage, updates: updatesPage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -420,6 +420,13 @@ PanelWindow {
       title: "Timezone"; placeholder: "Search timezone"
       options: System.State.timezones; selected: [System.State.timezone]
       onPicked: id => System.State.setTimezone(id)
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: updatesPage
+    System.Updates {
       availableHeight: Math.max(200, root.height - 70)
       scale: Math.min(1, (root.width - 60) / implicitWidth)
     }

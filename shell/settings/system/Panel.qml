@@ -50,6 +50,12 @@ Settings.Modal {
       title: System.Reader.present ? "Password & Fingerprints" : "Change password"
       onClicked: Settings.State.openPage(System.Reader.present ? "security" : "password")
     }
+    Settings.Field {
+      objectName: "systemUpdates"
+      width: parent.width; navigation: true
+      title: "Updates"
+      onClicked: Settings.State.openPage("updates")
+    }
     Text {
       width: parent.width; visible: !!System.State.error
       text: System.State.error; color: "#ffb4ab"; wrapMode: Text.Wrap
