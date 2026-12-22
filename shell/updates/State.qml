@@ -9,6 +9,7 @@ Singleton {
   id: root
   property string status: ""
   property string pending: ""
+  property bool background: false
 
   function start() {
     if (status !== "available") return;
@@ -23,6 +24,29 @@ Singleton {
   function after(action) {
     pending = pending === action ? "" : action;
     afterFile.setText(pending);
+  }
+
+  function refreshBackground() { backgroundQuery.running = true; }
+
+  function setBackground(enabled) {
+    if (backgroundAction.running) return;
+    background = enabled;
+    backgroundAction.command = ["sudo", "-n", "/usr/bin/systemctl"].concat(enabled
+        ? ["enable", "--now", "pond-pm-download.timer"]
+        : ["disable", "--now", "pond-pm-download.timer", "pond-pm-download.service"]);
+    backgroundAction.running = true;
+  }
+
+  Process {
+    id: backgroundQuery
+    command: ["systemctl", "is-enabled", "--quiet", "pond-pm-download.timer"]
+    running: true
+    onExited: exitCode => { if (!backgroundAction.running) root.background = exitCode === 0; }
+  }
+
+  Process {
+    id: backgroundAction
+    onExited: root.refreshBackground()
   }
 
   Timer {

@@ -9,6 +9,7 @@ Item {
     property real speed: 1.0
     property bool animationPaused: false
     property bool authResultHandled: false
+    property bool fingerprintAvailable: false
     property var animationState: GridState.createState()
 
     readonly property int visibleCellCount: GridState.visibleCellCount(animationState.inputLength)
@@ -67,7 +68,10 @@ Item {
     }
 
     function cellVisual(cellIndex, exitStep = 0) {
-        return GridState.cellVisual(animationState, cellIndex, exitStep);
+        const visual = GridState.cellVisual(animationState, cellIndex, exitStep);
+        visual.fingerprint = cellIndex === 0 && animationState.inputLength === 0
+            && (visual.mode === "successFill" || (fingerprintAvailable && visual.mode.startsWith("caret")));
+        return visual;
     }
 
     Timer {

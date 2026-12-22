@@ -2,18 +2,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Pond.System
 
 AuthSession {
     id: root
 
     property bool probePamService: true
     property string pamConfig: Quickshell.env("POND_PAM_SERVICE") || "login"
+    readonly property int maxFingerprintFailures: 3
+    readonly property bool fingerprintAvailable: fingerprint.available
+
+    signal fingerprintMatched
 
     readonly property string pamConfigDirectory: "/etc/pam.d"
     backend: nativePam
     successResult: PamResult.Success
     failedResult: PamResult.Failed
     maxTriesResult: PamResult.MaxTries
+    onSucceeded: {
+        fingerprintRetry.stop();
+        fingerprint.abort();
+    }
 
     Component.onCompleted: {
         if (!probePamService)
@@ -52,5 +61,69 @@ AuthSession {
         // An empty user makes PamContext resolve getuid() itself. Avoid trusting
         // a mutable environment variable for the authentication identity.
         user: ""
+    }
+
+    FileView {
+        id: enrolled
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/pond-interface/fingerprint-enrolled"
+        blockLoading: true
+        printErrors: false
+    }
+
+    PamContext {
+        id: fingerprint
+        property int failures: 0
+        property bool available: enrolled.text() === "true"
+        configDirectory: "pam.d"
+        config: "fingerprint"
+        user: ""
+        onPamMessage: if (!messageIsError) available = true
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                root.fingerprintMatched();
+            } else if (result !== PamResult.MaxTries) {
+                available = false;
+                fingerprintRetry.start();
+            } else if (++failures < root.maxFingerprintFailures) {
+                start();
+            } else {
+                available = false;
+            }
+        }
+    }
+
+    Process {
+        command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q '^ - #'"]
+        running: true
+        onExited: (exitCode, exitStatus) => {
+            fingerprint.available = exitCode === 0;
+            enrolled.setText(String(fingerprint.available));
+            if (fingerprint.available)
+                fingerprint.start();
+        }
+    }
+
+    Timer {
+        id: fingerprintRetry
+        interval: 1000
+        onTriggered: {
+            interval = Math.min(interval * 2, 60000);
+            fingerprint.start();
+        }
+    }
+
+    Timer {
+        interval: 5000
+        running: fingerprint.active
+        onTriggered: fingerprintRetry.interval = 1000
+    }
+
+    Logind {
+        onPreparingForSleepChanged: {
+            if (!preparingForSleep && fingerprintRetry.running) {
+                fingerprintRetry.interval = 1000;
+                fingerprintRetry.restart();
+            }
+        }
     }
 }

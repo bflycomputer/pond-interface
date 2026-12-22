@@ -7,7 +7,7 @@ import "../.." as Shell
 Settings.Modal {
   id: root
   objectName: "passwordPanel"
-  title: "Change password"; closeLabel: "Back to System"; bodyTop: 72
+  title: "Change password"; closeLabel: "Back"; bodyTop: 72
   implicitWidth: 390
   contentHeight: 373
   readonly property color errorColor: "#FA6D80"

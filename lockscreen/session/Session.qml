@@ -38,6 +38,7 @@ Item {
         id: ui
         powerBackend: root.powerBackend
         inputBlocked: !auth.pamReady
+        fingerprintAvailable: auth.fingerprintAvailable
     }
     SessionController {
         id: flow

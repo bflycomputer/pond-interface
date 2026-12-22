@@ -131,24 +131,6 @@ Settings.Modal {
     radius: 16; color: Settings.Style.card; border.color: Qt.rgba(1, 1, 1, 0.15)
     Shell.Shadow { anchors.fill: parent; z: -1; cornerRadius: 16; shadows: Shell.PanelStyle.controlShadows }
   }
-  component Pill: Rectangle {
-    id: pill
-    property string text
-    property bool primary: false
-    signal clicked
-    height: 48; radius: 24
-    color: primary ? Shell.PanelStyle.accent : Shell.PanelStyle.controlFill
-    Accessible.role: Accessible.Button
-    Accessible.name: text
-    Accessible.onPressAction: clicked()
-    Text {
-      anchors.centerIn: parent
-      text: pill.text; color: pill.primary ? Shell.PanelStyle.accentText : Shell.Theme.colors.text
-      font.family: Shell.Theme.fontFamily; font.weight: Font.Medium; font.pixelSize: 15
-    }
-    HoverHandler { cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: pill.clicked() }
-  }
   component Question: Text {
     x: 25; anchors.baseline: parent.top
     color: Shell.Theme.colors.text
