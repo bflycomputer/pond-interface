@@ -49,6 +49,7 @@ Item {
     id: pinnedCard
     horizontal: true
     pickerOpen: root.bar.popup === "apps"
+    outputName: root.bar.screen.name
     onPickerRequested: root.bar.togglePopup("apps")
     onLaunchRequested: (entry, mode) => root.bar.launch(entry, mode)
     // Centered on the screen unless the cards on either side need the room.

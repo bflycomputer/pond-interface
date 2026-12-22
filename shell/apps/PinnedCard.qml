@@ -1,25 +1,60 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Quickshell.Widgets
 import "." as Apps
 import ".." as Shell
 
-// Launch pinned apps from the middle of the sidebar. One row on the top and
-// bottom edges; a grid, or one column when collapsed, on the sides.
+// Pinned apps, then the other apps open on the desktop shown, in the middle of
+// the sidebar. A dot marks the apps open on this desktop, and clicking one goes
+// to its window here or opens it here. One row on the top and bottom edges; a
+// grid, or one column when collapsed, on the sides.
 Shell.Card {
   id: root
   property bool horizontal: false
   property real collapseProgress: 0
   property real maximumLength: 10000
   property bool pickerOpen: false
+  // The output this sidebar is on. It also stands in for outputs without one.
+  property string outputName: ""
   signal pickerRequested
   // mode: "switch" to an open window if there is one, open a "new" one, or one "below".
   signal launchRequested(var entry, string mode)
   readonly property bool hovered: cardHovered
   property bool pressed: false
   readonly property bool compact: horizontal || collapseProgress >= 0.56
-  readonly property bool empty: Apps.State.pinned.length === 0
-  readonly property int count: Math.max(1, Apps.State.pinned.length)
+  readonly property string shownOutput:
+      Shell.Displays.sidebarFor(Shell.NiriMsg.focusedOutputName) === outputName
+          ? Shell.NiriMsg.focusedOutputName : outputName
+  readonly property var workspace: Shell.NiriMsg.workspaces
+      .find(w => w.output === shownOutput && w.isActive) ?? null
+  // App key -> its windows on the desktop shown.
+  readonly property var windowsHere: {
+    const byApp = {};
+    if (workspace === null) return byApp;
+    for (const w of Shell.NiriMsg.workspaceWindows(workspace.id)) {
+      const key = Shell.NiriMsg.windowApp(w.appId).key;
+      (byApp[key] = byApp[key] || []).push(w);
+    }
+    return byApp;
+  }
+  readonly property var items: {
+    const items = Apps.State.pinned.map(entry => ({
+      key: entry.id, entry: entry, name: entry.name, iconSource: Apps.State.iconSource(entry)
+    }));
+    if (workspace === null) return items;
+    for (const w of Shell.NiriMsg.workspaceWindows(workspace.id)) {
+      const app = Shell.NiriMsg.windowApp(w.appId);
+      if (!items.some(item => item.key === app.key)) items.push(app);
+    }
+    return items;
+  }
+  readonly property bool empty: items.length === 0
+  readonly property int count: Math.max(1, items.length)
+  function activate(item, mode) {
+    if (mode === "switch" && Shell.NiriMsg.cycleWindows(windowsHere[item.key] || [])) return;
+    if (item.entry) launchRequested(item.entry, mode === "switch" ? "new" : mode);
+  }
   readonly property int buttonSize: compact ? 32 : Shell.Theme.workspaceControlSize
   readonly property int columns: horizontal ? count : compact ? 1 : Shell.Theme.workspaceGridColumns
   readonly property real naturalLength: (horizontal ? grid.width : grid.height) + 16
@@ -59,21 +94,22 @@ Shell.Card {
       columns: root.columns
       spacing: 8
       Repeater {
-        model: Apps.State.pinned
+        model: ScriptModel { values: root.items; objectProp: "key" }
         delegate: AppButton {
           id: app
           required property var modelData
-          name: "Open " + modelData.name
-          onActivated: mode => root.launchRequested(modelData, mode)
+          readonly property bool openHere: (root.windowsHere[modelData.key] || []).length > 0
+          name: (openHere ? "Switch to " : "Open ") + modelData.name
+          onActivated: mode => root.activate(app.modelData, mode)
           IconImage {
             anchors.centerIn: parent
             width: root.compact ? 22 : 26; height: width
-            source: Apps.State.iconSource(app.modelData)
+            source: app.modelData.iconSource
             asynchronous: true
             smooth: true
           }
           Apps.RunningDot {
-            entry: app.modelData
+            running: app.openHere
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -1 }
           }
         }

@@ -365,6 +365,7 @@ PanelWindow {
     visible: !Placement.horizontal
     collapseProgress: root.collapseProgress
     pickerOpen: root.popup === "apps"
+    outputName: root.screen.name
     onPickerRequested: root.togglePopup("apps")
     onLaunchRequested: (entry, mode) => root.launch(entry, mode)
     x: mainStack.x

@@ -53,15 +53,37 @@ Singleton {
         && DesktopEntries.heuristicLookup(w.appId)?.id === entry.id);
   }
 
-  // Switch to the app's last used window, or open the app if it has none. When
-  // that window is already the one in use, move on to the app's next window.
+  // Switch to the app's last used window, or open the app if it has none.
   function openApp(entry) {
+    if (!cycleWindows(appWindows(entry))) entry.execute();
+  }
+
+  // Focus the last used of these windows. When that one is already in use, move
+  // on to the next. Returns false when there is none.
+  function cycleWindows(windows) {
+    if (!windows.length) return false;
     const age = id => { const index = _focusOrder.indexOf(id); return index < 0 ? Infinity : index; };
-    const windows = appWindows(entry).sort((a, b) => age(a.id) - age(b.id) || a.id - b.id);
-    if (!windows.length) { entry.execute(); return; }
-    const inUse = windows[0].id === _focusOrder[0]
-        && workspaces.some(w => w.id === windows[0].workspaceId && w.isFocused);
-    focusWindow((inUse && windows.length > 1 ? windows[windows.length - 1] : windows[0]).id);
+    const sorted = windows.slice().sort((a, b) => age(a.id) - age(b.id) || a.id - b.id);
+    const inUse = sorted[0].id === _focusOrder[0]
+        && workspaces.some(w => w.id === sorted[0].workspaceId && w.isFocused);
+    focusWindow((inUse && sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0]).id);
+    return true;
+  }
+
+  // The windows on a workspace, in the order their columns appear.
+  function workspaceWindows(workspaceId) {
+    const position = w => w.layout?.pos_in_scrolling_layout ?? [Infinity, Infinity];
+    return Object.values(_windows).filter(w => w.workspaceId === workspaceId && w.appId)
+        .sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1] || a.id - b.id);
+  }
+
+  // What to show for a window's app: its desktop entry when there is one, so it
+  // matches a pinned app, and its icon.
+  function windowApp(appId) {
+    const entry = DesktopEntries.heuristicLookup(appId) || DesktopEntries.byId(appId)
+        || DesktopEntries.byId(appId.toLowerCase()) || null;
+    return { key: entry?.id || appId, entry: entry, name: entry?.name || appId,
+             iconSource: _appInfo(appId).iconSource };
   }
 
   // Go to the workspace below the one shown on this output, then run launch().
