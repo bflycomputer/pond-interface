@@ -114,6 +114,7 @@ def wallpapers():
     paths = state["imports"] + ([state["path"]] if state["mode"] == "custom" and state["path"] else [])
     for path in paths:
         if (entry := wallpaper_entry(path)) and entry["path"] not in known:
+            entry["imported"] = True
             imported[entry["path"]] = entry
     state["imports"] = list(imported)
     if state["mode"] == "custom":
