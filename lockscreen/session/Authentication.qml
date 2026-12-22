@@ -18,7 +18,10 @@ AuthSession {
     successResult: PamResult.Success
     failedResult: PamResult.Failed
     maxTriesResult: PamResult.MaxTries
-    onSucceeded: fingerprint.abort()
+    onSucceeded: {
+        fingerprintRetry.stop();
+        fingerprint.abort();
+    }
 
     Component.onCompleted: {
         if (!probePamService)
@@ -65,19 +68,46 @@ AuthSession {
         configDirectory: "pam.d"
         config: "fingerprint"
         user: ""
-        Component.onCompleted: start()
         onCompleted: result => {
             if (result === PamResult.Success)
                 root.fingerprintMatched();
-            else if (result === PamResult.MaxTries && ++failures < root.maxFingerprintFailures)
+            else if (result !== PamResult.MaxTries)
+                fingerprintRetry.start();
+            else if (++failures < root.maxFingerprintFailures)
                 start();
         }
     }
 
+    Process {
+        command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q '^ - #'"]
+        running: true
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0)
+                fingerprint.start();
+        }
+    }
+
+    Timer {
+        id: fingerprintRetry
+        interval: 1000
+        onTriggered: {
+            interval = Math.min(interval * 2, 60000);
+            fingerprint.start();
+        }
+    }
+
+    Timer {
+        interval: 5000
+        running: fingerprint.active
+        onTriggered: fingerprintRetry.interval = 1000
+    }
+
     Logind {
         onPreparingForSleepChanged: {
-            if (!preparingForSleep && !fingerprint.active && fingerprint.failures < root.maxFingerprintFailures)
-                fingerprint.start();
+            if (!preparingForSleep && fingerprintRetry.running) {
+                fingerprintRetry.interval = 1000;
+                fingerprintRetry.restart();
+            }
         }
     }
 }
