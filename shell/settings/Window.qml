@@ -86,7 +86,7 @@ PanelWindow {
   ]
 
   screen: menuScreen
-  visible: presented && !Appearance.State.pickingWallpaper
+  visible: presented && !Appearance.State.pickingWallpaper && !System.Reader.authorizing
   color: "transparent"
   BackgroundEffect.blurRegion: Shell.Theme.translucent ? cardBlur : null
   onWidthChanged: cardBlur.changed()
@@ -263,7 +263,8 @@ PanelWindow {
     active: root.presented && (root.modalOpen || opacity > 0)
     sourceComponent: ({
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
-      system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage
+      system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, security: securityPage, fingerprints: fingerprintsPage, enroll: enrollPage,
+      lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -364,6 +365,27 @@ PanelWindow {
   Component {
     id: passwordPage
     System.Password {
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: securityPage
+    System.Security {
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: fingerprintsPage
+    System.Fingerprints {
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: enrollPage
+    System.Enroll {
       availableHeight: Math.max(200, root.height - 70)
       scale: Math.min(1, (root.width - 60) / implicitWidth)
     }
