@@ -10,7 +10,7 @@ AuthSession {
     property bool probePamService: true
     property string pamConfig: Quickshell.env("POND_PAM_SERVICE") || "login"
     readonly property int maxFingerprintFailures: 3
-    readonly property bool fingerprintAvailable: fingerprint.scanning
+    readonly property bool fingerprintAvailable: fingerprint.available
 
     signal fingerprintMatched
 
@@ -63,24 +63,31 @@ AuthSession {
         user: ""
     }
 
+    FileView {
+        id: enrolled
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/pond-interface/fingerprint-enrolled"
+        blockLoading: true
+        printErrors: false
+    }
+
     PamContext {
         id: fingerprint
         property int failures: 0
-        property bool scanning: false
+        property bool available: enrolled.text() === "true"
         configDirectory: "pam.d"
         config: "fingerprint"
         user: ""
-        onPamMessage: if (!messageIsError) scanning = true
+        onPamMessage: if (!messageIsError) available = true
         onCompleted: result => {
             if (result === PamResult.Success) {
                 root.fingerprintMatched();
             } else if (result !== PamResult.MaxTries) {
-                scanning = false;
+                available = false;
                 fingerprintRetry.start();
             } else if (++failures < root.maxFingerprintFailures) {
                 start();
             } else {
-                scanning = false;
+                available = false;
             }
         }
     }
@@ -89,10 +96,10 @@ AuthSession {
         command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q '^ - #'"]
         running: true
         onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0) {
-                fingerprint.scanning = true;
+            fingerprint.available = exitCode === 0;
+            enrolled.setText(String(fingerprint.available));
+            if (fingerprint.available)
                 fingerprint.start();
-            }
         }
     }
 
