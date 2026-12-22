@@ -89,8 +89,10 @@ AuthSession {
         command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q '^ - #'"]
         running: true
         onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0)
+            if (exitCode === 0) {
+                fingerprint.scanning = true;
                 fingerprint.start();
+            }
         }
     }
 
