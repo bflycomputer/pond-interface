@@ -106,7 +106,7 @@ Item {
         layer.effect: MultiEffect { colorization: 1; colorizationColor: removeHover.hovered ? "white" : "#632b0f" }
       }
       HoverHandler { id: removeHover; }
-      TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: root.removed(); }
+      TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: { if (root.imported) root.removed(); } }
     }
   }
   Rectangle {
