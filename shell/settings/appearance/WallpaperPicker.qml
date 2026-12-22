@@ -44,6 +44,7 @@ Settings.Modal {
         objectName: "wallpaperTile" + index
         adding: !!modelData.adding
         dynamic: !!modelData.dynamic
+        imported: !!modelData.imported
         title: modelData.title || ""
         subtitle: modelData.subtitle || ""
         source: modelData.thumbnail || modelData.url || ""
@@ -54,6 +55,9 @@ Settings.Modal {
           if (adding) Appearance.State.pickWallpaper();
           else if (dynamic) Appearance.State.selectDynamic();
           else Appearance.State.selectWallpaper(modelData.path);
+        }
+        onRemoved: {
+          if (imported) Appearance.State.removeWallpaper(modelData.path);
         }
         onActiveFocusChanged: if (activeFocus) root.reveal(this)
         Keys.onLeftPressed: root.focusTile(index - 1)
