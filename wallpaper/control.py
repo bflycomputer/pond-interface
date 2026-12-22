@@ -114,7 +114,6 @@ def wallpapers():
     paths = state["imports"] + ([state["path"]] if state["mode"] == "custom" and state["path"] else [])
     for path in paths:
         if (entry := wallpaper_entry(path)) and entry["path"] not in known:
-            entry["imported"] = True
             imported[entry["path"]] = entry
     state["imports"] = list(imported)
     if state["mode"] == "custom":
@@ -148,18 +147,6 @@ def wallpaper(mode, path=""):
     return wallpapers()
 
 
-def remove_wallpaper(path):
-    state = wallpaper_state()
-    target = str(Path(path).expanduser().resolve())
-    if target not in state["imports"]:
-        raise ValueError("Wallpaper is not an imported image")
-    state["imports"] = [imported for imported in state["imports"] if imported != target]
-    if state["mode"] == "custom" and state["path"] == target:
-        state.update(mode="dynamic", path="", url="")
-    atomic_write(CONFIG / "pond-interface/wallpaper.json", json.dumps(state) + "\n")
-    return wallpapers()
-
-
 def pick_wallpaper():
     result = subprocess.run(["zenity", "--file-selection", "--title=Choose a wallpaper",
                              f"--filename={wallpaper_folder()}/",
@@ -175,8 +162,7 @@ def pick_wallpaper():
 def main():
     try:
         action, *args = sys.argv[1:]
-        commands = {"list": wallpapers, "set": wallpaper, "remove": remove_wallpaper,
-                    "pick": pick_wallpaper}
+        commands = {"list": wallpapers, "set": wallpaper, "pick": pick_wallpaper}
         print(json.dumps(commands[action](*args)))
     except Exception as error:
         print(json.dumps({"error": str(error)}))
