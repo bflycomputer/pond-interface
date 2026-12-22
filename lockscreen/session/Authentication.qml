@@ -10,6 +10,7 @@ AuthSession {
     property bool probePamService: true
     property string pamConfig: Quickshell.env("POND_PAM_SERVICE") || "login"
     readonly property int maxFingerprintFailures: 3
+    readonly property bool fingerprintAvailable: fingerprint.scanning
 
     signal fingerprintMatched
 
@@ -65,16 +66,22 @@ AuthSession {
     PamContext {
         id: fingerprint
         property int failures: 0
+        property bool scanning: false
         configDirectory: "pam.d"
         config: "fingerprint"
         user: ""
+        onPamMessage: if (!messageIsError) scanning = true
         onCompleted: result => {
-            if (result === PamResult.Success)
+            if (result === PamResult.Success) {
                 root.fingerprintMatched();
-            else if (result !== PamResult.MaxTries)
+            } else if (result !== PamResult.MaxTries) {
+                scanning = false;
                 fingerprintRetry.start();
-            else if (++failures < root.maxFingerprintFailures)
+            } else if (++failures < root.maxFingerprintFailures) {
                 start();
+            } else {
+                scanning = false;
+            }
         }
     }
 

@@ -66,13 +66,27 @@ Item {
         }
     }
 
+    Loader {
+        anchors.centerIn: parent
+        active: root.visual.fingerprint === true
+        sourceComponent: VectorImage {
+            objectName: "fingerprintBlinker"
+            width: 56
+            height: 56
+            source: Qt.resolvedUrl(root.visual.mode === "successFill" ? "../assets/fingerprint-success.svg"
+                : root.visual.mode === "caretOn" ? "../assets/fingerprint.svg" : "../assets/fingerprint-off.svg")
+            preferredRendererType: VectorImage.CurveRenderer
+        }
+    }
+
     Rectangle {
         width: 10
         height: 10
         radius: 5
         anchors.centerIn: parent
         color: root.visual.mode === "caretOn" ? root.theme.orangeDot : root.theme.lavender
-        visible: root.visual.mode === "idleDot" || root.visual.mode === "caretOn" || root.visual.mode === "caretOff"
+        visible: !root.visual.fingerprint
+            && (root.visual.mode === "idleDot" || root.visual.mode === "caretOn" || root.visual.mode === "caretOff")
     }
 
     Behavior on opacity { NumberAnimation { duration: 45 } }

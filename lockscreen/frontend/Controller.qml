@@ -11,6 +11,7 @@ Item {
     property bool active: true
     readonly property bool acceptingInput: active && !authenticationPending && !inputBlocked && grid.acceptingInput
     property alias controller: grid
+    property alias fingerprintAvailable: grid.fingerprintAvailable
     property alias exitTransition: exit
 
     signal submitRequested(string credential)
