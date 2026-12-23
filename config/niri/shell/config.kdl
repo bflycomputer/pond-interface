@@ -1,7 +1,7 @@
 // Pond shell integration.
 // Put personal settings in ~/.config/niri/cfg/*.kdl. Don't modify this file.
 
-spawn-sh-at-startup "qs -c pond-shell"
+spawn-sh-at-startup "MALLOC_CONF=narenas:4 qs -c pond-shell"
 spawn-at-startup "python3" "/usr/share/pond-interface/shell/settings/display/control.py" "publish"
 
 binds {
