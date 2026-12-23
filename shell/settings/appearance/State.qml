@@ -90,6 +90,7 @@ Singleton {
   }
   FileView {
     path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/background"
+    preload: false
     printErrors: false
     watchChanges: true
     onFileChanged: root.selectWallpaper(decodeURIComponent(path.replace(/^file:\/\//, "")))
