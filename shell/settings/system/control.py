@@ -57,11 +57,14 @@ def zone(identifier, now):
 def timezones(current):
     with open('/usr/share/zoneinfo/zone.tab') as table:
         identifiers = sorted(line.split('\t')[2].strip() for line in table if not line.startswith('#'))
+    with open('/usr/share/zoneinfo/zonenow.tab') as table:
+        identifiers = [line.split('\t')[2].strip() for line in table if not line.startswith('#')] + identifiers
     now = QDateTime.currentDateTimeUtc()
     groups = {}
     for i in [current, 'UTC', *identifiers]:
         z = zone(i, now)
-        groups.setdefault((z['label'], z['minutes'], QTimeZone(i.encode()).offsetFromUtc(now.addMonths(6))), z)
+        changes = [(t.atUtc.toSecsSinceEpoch(), t.offsetFromUtc) for t in QTimeZone(i.encode()).transitions(now, now.addYears(1))]
+        groups.setdefault((z['label'], z['minutes'], *changes), z)
     labels = [z['label'] for z in groups.values()]
     for z in groups.values():
         if labels.count(z['label']) > 1: z['label'] += ' – ' + z['id'].rpartition('/')[2].replace('_', ' ')
