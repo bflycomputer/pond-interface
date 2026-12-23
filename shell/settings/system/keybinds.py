@@ -14,7 +14,7 @@ from kdl import atomic_write, insert_child, nodes, tokens
 BINDS = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'niri/cfg/keybinds.kdl'
 SHELL = BINDS.parent.parent / 'shell/config.kdl'
 DEFAULTS = Path('/etc/skel/.config/niri/cfg/keybinds.kdl')
-NAVIGATION = {'focus-column-left', 'focus-column-right', 'focus-window-or-workspace-up', 'focus-window-or-workspace-down',
+NAVIGATION = {'focus-column-left', 'focus-column-right', 'focus-column-or-monitor-left', 'focus-column-or-monitor-right', 'focus-window-or-workspace-up', 'focus-window-or-workspace-down',
               'move-column-left', 'move-column-right', 'move-window-up-or-to-workspace-up', 'move-window-down-or-to-workspace-down',
               'move-column-to-monitor-left', 'move-column-to-monitor-right', 'move-column-to-monitor-up', 'move-column-to-monitor-down',
               'focus-monitor-left', 'focus-monitor-right', 'focus-monitor-up', 'focus-monitor-down',

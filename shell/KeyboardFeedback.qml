@@ -35,8 +35,9 @@ Item {
       implicitWidth: Theme.sidebarCardExpandedWidth + (root.collapsed ? 134 : 0)
       implicitHeight: root.cardHeight + (root.collapsed ? 107 : 0)
       anchors { left: true; top: !root.collapsed; bottom: root.collapsed }
-      margins.left: root.collapsed ? Math.round((screen.width + Theme.sidebarOuterMargin
-          + Theme.sidebarCardCollapsedWidth - implicitWidth) / 2) : Theme.sidebarOuterMargin
+      margins.left: root.collapsed ? Math.round((screen.width + Placement.centerShift - implicitWidth) / 2)
+          : Placement.mirrored ? screen.width - Theme.sidebarOuterMargin - implicitWidth : Theme.sidebarOuterMargin
+      margins.bottom: root.collapsed ? Placement.bottomInset : 0
       margins.top: root.collapsed ? 0 : Math.round(root.expandedTopMargin)
       onMarginsChanged: contentItem.Window.window?.requestUpdate()
       WlrLayershell.layer: WlrLayer.Overlay

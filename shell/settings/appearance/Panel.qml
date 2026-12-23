@@ -3,6 +3,7 @@ import QtQuick
 import "." as Appearance
 import ".." as Settings
 import "../display" as Display
+import "../../desktop" as Desktop
 import "../.." as Shell
 
 Settings.Modal {
@@ -75,6 +76,50 @@ Settings.Modal {
       summary: Appearance.State.wallpaperMode === "dynamic" ? "Dynamic" : "Custom"
       navigation: true
       onToggled: Settings.State.openPage("wallpaper")
+    }
+    Accordion {
+      objectName: "sidebarSection"
+      width: parent.width; title: "Sidebar"
+      summary: Shell.Placement.label + (Shell.Placement.autohide ? ", auto-hide" : "")
+      expanded: Appearance.State.expandedSection === "sidebar"
+      expandedHeight: 158
+      onToggled: Appearance.State.toggleSection("sidebar")
+      Settings.Switcher {
+        objectName: "sidebarPosition"
+        y: 5
+        current: Shell.Placement.position
+        model: Shell.Placement.positions.map(key => ({
+          key: key, label: key.charAt(0).toUpperCase() + key.slice(1), width: 119
+        }))
+        onSelected: key => Shell.Placement.setPosition(key)
+      }
+      Text {
+        y: 58; height: 28
+        text: "Hide until hovered"; color: Shell.Theme.colors.text; opacity: 0.7
+        font.family: Shell.Theme.fontFamily; font.pixelSize: 15
+        verticalAlignment: Text.AlignVCenter
+      }
+      Shell.Toggle {
+        objectName: "sidebarAutohide"
+        anchors.right: parent.right; y: 58
+        checked: Shell.Placement.autohide
+        onToggled: checked => Shell.Placement.setAutohide(checked)
+        activeFocusOnTab: true
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: "Hide sidebar until hovered"
+        Accessible.checked: checked
+        Accessible.onPressAction: toggled(!checked)
+        Keys.onReturnPressed: toggled(!checked)
+        Keys.onSpacePressed: toggled(!checked)
+      }
+    }
+    Accordion {
+      objectName: "widgetsSection"
+      width: parent.width; title: "Desktop widgets"
+      readonly property int count: Desktop.State.on(Settings.State.outputName).length
+      summary: count ? String(count) : "None"
+      navigation: true
+      onToggled: { Desktop.State.edit(Settings.State.outputName); Settings.State.close(); }
     }
     Accordion {
       objectName: "brightnessSection"

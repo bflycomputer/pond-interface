@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Pond.Screenshot as Screenshot
+import "desktop" as Desktop
 
 Singleton {
   id: root
@@ -14,6 +15,9 @@ Singleton {
   property bool overviewOpen: false
   property var dragOrigin: null
   property bool _workspaceLauncherOpen: false
+  property var _launchWorkspace: null
+  // Window ids, most recently focused first.
+  property var _focusOrder: []
   property var _windows: ({})
   property var _appInfoCache: ({})
   property ListModel workspaceRows: ListModel {}
@@ -42,6 +46,60 @@ Singleton {
     _move(workspace.isFocused ? [] : [{ FocusWorkspace: { reference: { Id: workspaceId } } }], success => {
       if (success) Quickshell.execDetached(["vicinae", "open"]);
     });
+  }
+
+  function appWindows(entry) {
+    return Object.values(_windows).filter(w => w.appId
+        && DesktopEntries.heuristicLookup(w.appId)?.id === entry.id);
+  }
+
+  // Switch to the app's last used window, or open the app if it has none.
+  function openApp(entry) {
+    if (!cycleWindows(appWindows(entry))) entry.execute();
+  }
+
+  // Focus the last used of these windows. When that one is already in use, move
+  // on to the next. Returns false when there is none.
+  function cycleWindows(windows) {
+    if (!windows.length) return false;
+    const age = id => { const index = _focusOrder.indexOf(id); return index < 0 ? Infinity : index; };
+    const sorted = windows.slice().sort((a, b) => age(a.id) - age(b.id) || a.id - b.id);
+    const inUse = sorted[0].id === _focusOrder[0]
+        && workspaces.some(w => w.id === sorted[0].workspaceId && w.isFocused);
+    focusWindow((inUse && sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0]).id);
+    return true;
+  }
+
+  // The windows on a workspace, in the order their columns appear.
+  function workspaceWindows(workspaceId) {
+    const position = w => w.layout?.pos_in_scrolling_layout ?? [Infinity, Infinity];
+    return Object.values(_windows).filter(w => w.workspaceId === workspaceId && w.appId)
+        .sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1] || a.id - b.id);
+  }
+
+  // What to show for a window's app: its desktop entry when there is one, so it
+  // matches a pinned app, and its icon.
+  function windowApp(appId) {
+    const entry = DesktopEntries.heuristicLookup(appId) || DesktopEntries.byId(appId)
+        || DesktopEntries.byId(appId.toLowerCase()) || null;
+    return { key: entry?.id || appId, entry: entry, name: entry?.name || appId,
+             iconSource: _appInfo(appId).iconSource };
+  }
+
+  // Go to the workspace below the one shown on this output, then run launch().
+  // The last workspace is always empty, so from there the app opens in place.
+  function launchBelow(outputName, launch) {
+    const onOutput = workspaces.filter(w => w.output === outputName).sort((a, b) => a.idx - b.idx);
+    const current = onOutput.find(w => w.isActive);
+    const target = onOutput.find(w => w.idx > current?.idx) ?? current;
+    if (!target || target.isFocused) { launch(); return; }
+    // An app is on its way, so do not open the launcher on an empty workspace.
+    _launchWorkspace = target.id;
+    const started = _move([{ FocusWorkspace: { reference: { Id: target.id } } }], success => {
+      if (!success) _launchWorkspace = null;
+      launch();
+    });
+    if (!started) { _launchWorkspace = null; launch(); }
   }
 
   function moveWindow(id, workspaceId, slot, done) {
@@ -251,7 +309,11 @@ Singleton {
         isActive: target && w.output === target.output ? w.id === a.id : w.isActive,
         isFocused: a.focused ? w.id === a.id : w.isFocused
       }));
-      if (a.focused && target && !target.isFocused && !dragOrigin && !overviewOpen
+      const launching = a.id === _launchWorkspace;
+      if (a.focused) _launchWorkspace = null;
+      if (a.focused && !launching && target && !target.isFocused && !dragOrigin && !overviewOpen
+          // The launcher would cover the desktop's widgets.
+          && !Desktop.State.on(target.output).length
           && !Object.values(_windows).some(w => w.workspaceId === a.id)) {
         _workspaceLauncherOpen = true;
         Quickshell.execDetached(["vicinae", "open"]);
@@ -264,10 +326,13 @@ Singleton {
       const wins = {};
       for (const w of ev.WindowsChanged.windows)
         wins[w.id] = _mapWindow(w);
+      const time = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9;
+      _focusOrder = ev.WindowsChanged.windows.slice().sort((a, b) => time(b) - time(a)).map(w => w.id);
       _windows = wins;
     } else if (ev.WindowOpenedOrChanged) {
       const w = _mapWindow(ev.WindowOpenedOrChanged.window);
       const wins = Object.assign({}, _windows);
+      if (w.isFocused) _noteFocus(w.id);
       if (w.isFocused)
         for (const id in wins) wins[id] = Object.assign({}, wins[id], { isFocused: false });
       wins[w.id] = w;
@@ -276,9 +341,11 @@ Singleton {
       const wins = Object.assign({}, _windows);
       delete _agents[wins[ev.WindowClosed.id]?.pid];
       delete wins[ev.WindowClosed.id];
+      _focusOrder = _focusOrder.filter(id => id !== ev.WindowClosed.id);
       _windows = wins;
     } else if (ev.WindowFocusChanged) {
       const focused = ev.WindowFocusChanged.id;
+      if (focused !== null) _noteFocus(focused);
       const wins = {};
       for (const id in _windows)
         wins[id] = Object.assign({}, _windows[id], { isFocused: _windows[id].id === focused });
@@ -302,6 +369,8 @@ Singleton {
     }
     _recompute();
   }
+
+  function _noteFocus(id) { _focusOrder = [id].concat(_focusOrder.filter(other => other !== id)); }
 
   function _mapWindow(w) {
     return {
@@ -334,12 +403,17 @@ Singleton {
     const iconName = entry?.icon || lower;
     const info = {
       iconName: iconName,
-      iconSource: entry && !Quickshell.hasThemeIcon(iconName) && _hicolorIcon(iconName)
-          || Quickshell.iconPath(iconName, "application-x-executable")
+      iconSource: entry ? root.iconSource(iconName)
+          : Quickshell.iconPath(iconName, "application-x-executable")
     };
     if (entry)
       _appInfoCache[appId] = info;
     return info;
+  }
+
+  function iconSource(name) {
+    return !Quickshell.hasThemeIcon(name) && _hicolorIcon(name)
+        || Quickshell.iconPath(name, "application-x-executable");
   }
 
   function _hicolorIcon(name) {

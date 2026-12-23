@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import "." as Notifications
 import ".." as Shell
 
-// Collapsed-sidebar arrival surface. Its left edge tracks the animated
+// Collapsed-sidebar arrival surface. The card tracks the animated
 // sidebar edge, so it never temporarily overlaps and then jumps with the
 // compositor's work-area change.
 PanelWindow {
@@ -17,7 +17,7 @@ PanelWindow {
       || Notifications.State.transientOutputName === outputName
   readonly property bool requested: outputMatches
       && Notifications.State.transientVisible
-      && bar.collapseProgress > 0.42
+      && bar.toastsFloating
   property real reveal: requested ? 1 : 0
   property var displayedNotification: ({})
   readonly property real cardHeight: toastCard.implicitHeight
@@ -34,18 +34,24 @@ PanelWindow {
     item: root.requested && root.reveal > Shell.PanelStyle.blurRevealOpacity ? toastCard.surface : null
     radius: toastCard.surface.radius
   }
-  implicitWidth: Notifications.Style.interactiveWidth + shadowPadding * 2
+  // The surface stays flush with the sidebar's edge and is large enough for
+  // the widest bar; only the card moves when the bar slides or collapses.
+  readonly property real insetX: Notifications.Style.desktopMargin
+      + (Shell.Placement.horizontal ? bar.toastShift : bar.visibleInset)
+  readonly property real insetY: Notifications.Style.desktopMargin
+      + (Shell.Placement.horizontal ? bar.visibleInset : 0)
+  implicitWidth: Notifications.Style.desktopMargin + Notifications.Style.interactiveWidth + shadowPadding
+      + (Shell.Placement.horizontal ? bar.toastShift
+          : Shell.Theme.sidebarOuterMargin + Shell.Theme.sidebarCardExpandedWidth)
   implicitHeight: cardHeight + Notifications.Style.desktopMargin + shadowPadding
+      + (Shell.Placement.horizontal ? Shell.Placement.reserved : 0)
   mask: Region { item: toastCard }
 
   anchors {
-    left: true
-    top: true
-  }
-  margins {
-    left: Math.round(Shell.Theme.sidebarOuterMargin + bar.cardWidth
-                     + Notifications.Style.desktopMargin) - root.shadowPadding
-    top: 0
+    left: Shell.Placement.position === "left"
+    right: Shell.Placement.position !== "left"
+    top: !Shell.Placement.atBottom
+    bottom: Shell.Placement.atBottom
   }
 
   WlrLayershell.layer: WlrLayer.Overlay
@@ -70,8 +76,11 @@ PanelWindow {
 
   Notifications.Card {
     id: toastCard
-    x: root.shadowPadding - (1 - root.reveal) * 4
-    y: Notifications.Style.desktopMargin
+    onXChanged: toastBlur.changed()
+    onYChanged: toastBlur.changed()
+    x: Math.round(Shell.Placement.position === "left" ? root.insetX - (1 - root.reveal) * 4
+        : root.width - root.insetX - Notifications.Style.panelWidth + (1 - root.reveal) * 4)
+    y: Math.round(Shell.Placement.atBottom ? root.height - root.insetY - height : root.insetY)
     width: Notifications.Style.interactiveWidth
     height: implicitHeight
     opacity: root.reveal

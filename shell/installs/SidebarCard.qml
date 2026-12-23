@@ -6,19 +6,22 @@ import "../updates" as Updates
 Shell.Card {
   id: root
   property real collapseProgress: 0
+  property bool horizontal: false
+  readonly property int columns: horizontal ? Math.max(1, count) : 1
   readonly property real widthProgress: Shell.Theme.collapseWidth(collapseProgress)
   readonly property int contentPadding: 4
   readonly property int rowHeight: Shell.Theme.sidebarCardCollapsedWidth - 2 * contentPadding
   readonly property int count: Installs.State.jobs.count
-  implicitWidth: Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
+  implicitWidth: columns * Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
       Shell.Theme.sidebarCardCollapsedWidth, widthProgress)
   implicitHeight: count === 0 ? 0
       : 2 * contentPadding + rows.implicitHeight
   visible: count > 0
   radius: Shell.Theme.lerp(12, Shell.Theme.sidebarCardRadius, widthProgress)
 
-  Column {
+  Grid {
     id: rows
+    columns: root.columns
     y: root.contentPadding
     width: root.width
     Repeater {
@@ -43,8 +46,8 @@ Shell.Card {
             : installFailed ? "Failed to install." : status === "failed" ? "Failed"
             : progress < 0 ? "Installing"
             : "Installing " + Math.round(progress * 100) + "%"
-        width: root.width
-        height: Shell.Theme.lerp(installFailed ? 59 : uninstall ? 52 : root.rowHeight,
+        width: root.width / root.columns
+        height: root.horizontal ? root.rowHeight : Shell.Theme.lerp(installFailed ? 59 : uninstall ? 52 : root.rowHeight,
             root.rowHeight, root.widthProgress)
         Accessible.role: Accessible.ListItem
         Accessible.name: jobId === "system-update" ? name : name + ": " + summary
@@ -92,7 +95,7 @@ Shell.Card {
             font.weight: Font.Medium
           }
           Text {
-            visible: row.installFailed
+            visible: row.installFailed && !root.horizontal
             x: label.x
             anchors.baseline: parent.top
             anchors.baselineOffset: 47

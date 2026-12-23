@@ -15,6 +15,7 @@ binds {
     // Mod+K                               hotkey-overlay-title="Switch Keyboard Language" { switch-layout "next"; }
     // Mod+L                               hotkey-overlay-title="Lock Screen" { spawn-sh "/usr/bin/qs -p /usr/share/pond-interface/lockscreen ipc call lockscreen lock || /usr/bin/qs -d -p /usr/share/pond-interface/lockscreen"; }
     // Mod+B                               repeat=false hotkey-overlay-title="Expand/Collapse Sidebar" { spawn "qs" "-c" "pond-shell" "ipc" "call" "sidebar" "toggle"; }
+    // Mod+Shift+B                         repeat=false hotkey-overlay-title="Show Sidebar" { spawn "qs" "-c" "pond-shell" "ipc" "call" "sidebar" "reveal"; }
     // Mod+Comma                           repeat=false hotkey-overlay-title="Toggle Settings" { spawn "qs" "-c" "pond-shell" "ipc" "call" "settings" "toggle"; }
 
     // ─── Shell ───
