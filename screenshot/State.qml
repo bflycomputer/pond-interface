@@ -29,6 +29,7 @@ Singleton {
     ++generation;
     imageSource = "";
     copied = false;
+    gc();
   }
 
   function copy() {
