@@ -91,6 +91,7 @@ Item {
     width: Math.max(0, timeText.x - x - 8)
     height: timeText.height
     text: Notifications.State.title(root.notification)
+    textFormat: Text.PlainText
     color: Notifications.Style.foreground
     opacity: 0.5
     elide: Text.ElideRight
@@ -107,6 +108,7 @@ Item {
     height: Math.min(root.lineHeight * 3, Math.max(root.lineHeight,
         root.inlinePreview ? implicitHeight : Math.round(implicitHeight / root.lineHeight) * root.lineHeight))
     text: Notifications.State.message(root.notification)
+    textFormat: Text.PlainText
     color: Notifications.Style.foreground
     wrapMode: Text.Wrap
     maximumLineCount: 3
