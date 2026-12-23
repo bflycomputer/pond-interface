@@ -68,13 +68,15 @@ Item {
     Behavior on opacity { Shell.HoverAnimation {} }
   }
 
-  TerminalIndicator {
+  Loader {
     anchors.centerIn: parent
-    visible: (root.windowData.dotState || "") !== ""
-    dotState: root.windowData.dotState || "read"
-    loaderVariant: root.windowData.loaderVariant || 1
-    scale: root.controlSize / Shell.Theme.workspaceControlSize
-        * (root.lifted ? Shell.Theme.workspaceDragGlyphScale : 1)
+    active: (root.windowData.dotState || "") !== ""
+    sourceComponent: TerminalIndicator {
+      dotState: root.windowData.dotState || "read"
+      loaderVariant: root.windowData.loaderVariant || 1
+      scale: root.controlSize / Shell.Theme.workspaceControlSize
+          * (root.lifted ? Shell.Theme.workspaceDragGlyphScale : 1)
+    }
   }
 
   MouseArea {
