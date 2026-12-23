@@ -52,11 +52,11 @@ Singleton {
 
   signal keyboardOutputVolumeChanged(real value)
 
-  function clampVolume(value) {
+  function clampVolume(value, max = 1) {
     const numeric = Number(value);
     if (!isFinite(numeric))
       return 0;
-    return Math.max(0, Math.min(1, numeric));
+    return Math.max(0, Math.min(max, numeric));
   }
 
   function displayName(node) {
@@ -71,12 +71,12 @@ Singleton {
         suppressExternalUntil, Date.now() + (duration || 300));
   }
 
-  function setOutputVolume(value) {
+  function setOutputVolume(value, max = 1) {
     if (!hasOutput)
       return;
     suppressExternalChanges(350);
     sink.audio.muted = false;
-    sink.audio.volume = clampVolume(value);
+    sink.audio.volume = clampVolume(value, max);
   }
 
   function setInputVolume(value) {
@@ -88,7 +88,8 @@ Singleton {
 
   function adjustOutputVolume(delta) {
     if (!hasOutput) return;
-    setOutputVolume(outputVolume + delta);
+    const volume = sink.audio.volume;
+    setOutputVolume(volume + delta, Math.max(1, volume));
     keyboardOutputVolumeChanged(outputVolume);
   }
 
