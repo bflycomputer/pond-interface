@@ -148,10 +148,10 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-            
             property bool longPressed: false
+            onPressed: longPressed = false
             onClicked: mouse => {
-              if (longPressed) { longPressed = false; return }
+              if (longPressed) return;
               if (mouse.button === Qt.RightButton) {
                 root.openMenu(button.modelData, button);
               } else if (mouse.button === Qt.MiddleButton) {
@@ -165,8 +165,8 @@ Item {
             TapHandler {
               acceptedDevices: PointerDevice.TouchScreen
               onLongPressed: {
-                pointer.longPressed = true
-                root.openMenu(button.modelData, button)
+                pointer.longPressed = true;
+                root.openMenu(button.modelData, button);
               }
             }
           }
