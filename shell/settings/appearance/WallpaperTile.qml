@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Widgets
 import Pond.Daylight as Daylight
 import "../.." as Shell
@@ -7,12 +8,14 @@ Item {
   id: root
   property bool adding: false
   property bool dynamic: false
+  property bool imported: false
   property bool selected: false
   property string title
   property string subtitle
   property url source
   readonly property bool highlighted: hover.hovered || activeFocus
   signal clicked
+  signal removed
   implicitWidth: 276
   implicitHeight: 155
   activeFocusOnTab: true
@@ -24,6 +27,7 @@ Item {
   Keys.onSpacePressed: clicked()
 
   ClippingRectangle {
+    id: imageContainer
     anchors.fill: parent
     radius: 12
     color: root.adding && root.highlighted ? Shell.PanelStyle.controlHover : Shell.PanelStyle.controlFill
@@ -59,8 +63,8 @@ Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: 55
         gradient: Gradient {
-          GradientStop { position: 0; color: "transparent" }
-          GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.6) }
+          GradientStop { position: 0; color: "transparent"; }
+          GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.6); }
         }
       }
       Text {
@@ -88,11 +92,27 @@ Item {
         source: Qt.resolvedUrl("../../assets/check.svg")
       }
     }
+
+    Rectangle {
+      x: parent.width - 12 - width; y: 12
+      width: 36; height: 36; radius: 12
+      visible: hover.hovered && root.imported
+      color: removeHover.hovered ? "#f3798c" : "white"
+      Image {
+        anchors.centerIn: parent
+        width: 16; height: 16; sourceSize: Qt.size(32, 32)
+        source: Qt.resolvedUrl("../../assets/close.svg")
+        layer.enabled: true
+        layer.effect: MultiEffect { colorization: 1; colorizationColor: removeHover.hovered ? "white" : "#632b0f" }
+      }
+      HoverHandler { id: removeHover; }
+      TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: { if (root.imported) root.removed(); } }
+    }
   }
   Rectangle {
     anchors { fill: parent; margins: -4 }
     visible: root.selected || root.activeFocus
-    radius: 16
+    radius: imageContainer.radius - anchors.margins //16
     color: "transparent"
     border.width: 1; border.color: Shell.Theme.colors.selection
   }
