@@ -10,6 +10,7 @@ Singleton {
   property string status: ""
   property string pending: ""
   property bool background: false
+  property bool major: false
 
   function start() {
     if (status !== "available") return;
@@ -62,8 +63,10 @@ Singleton {
     command: ["pm", "-a"]
     stdout: StdioCollector { id: output }
     onExited: exitCode => {
-      if (exitCode === 0 && (root.status === "" || root.status === "available"))
-        root.status = output.text.trim() === "true" ? "available" : "";
+      if (exitCode !== 0 || (root.status !== "" && root.status !== "available")) return;
+      const updates = output.text.trim();
+      root.major = updates === "major";
+      root.status = root.major || updates === "true" ? "available" : "";
     }
   }
 

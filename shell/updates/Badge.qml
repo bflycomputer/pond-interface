@@ -9,8 +9,15 @@ Rectangle {
   readonly property string status: Updates.State.status
   readonly property bool actionable: status !== "updating"
   readonly property bool restartHovered: status === "restart" && pointer.containsMouse
+  readonly property bool whatsNewShown: status === "available" && Updates.State.major
+      && (hoverArea.hovered || activeFocus || whatsNew.activeFocus)
   readonly property color accent: status === "complete" ? "#cef058" : "#cba6f7"
   readonly property color foreground: restartHovered ? "#3f1d68" : accent
+
+  function openWhatsNew() {
+    Settings.State.close();
+    Qt.openUrlExternally("https://butterfly.so/pond/updates");
+  }
 
   function activate() {
     if (status === "available") Updates.State.start();
@@ -21,7 +28,8 @@ Rectangle {
   implicitWidth: content.width + 24
   implicitHeight: 40
   radius: 8
-  color: restartHovered ? accent : Qt.alpha(accent, 0.1)
+  color: restartHovered ? accent
+      : Qt.alpha(accent, status === "available" && pointer.containsMouse ? 0.2 : 0.1)
   activeFocusOnTab: actionable
   Accessible.role: actionable ? Accessible.Button : Accessible.StaticText
   Accessible.name: label.text
@@ -81,11 +89,54 @@ Rectangle {
     font.weight: Font.Medium
   }
 
-  MouseArea {
-    id: pointer
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: root.actionable ? Qt.PointingHandCursor : Qt.ArrowCursor
-    onClicked: root.activate()
+  Item {
+    // Includes the 4px gap between the buttons, so What's new? doesn't vanish as the pointer crosses it.
+    anchors.bottom: parent.bottom
+    width: parent.width
+    height: root.whatsNewShown ? 84 : parent.height
+    HoverHandler { id: hoverArea }
+
+    MouseArea {
+      id: pointer
+      anchors.bottom: parent.bottom
+      width: parent.width
+      height: root.height
+      hoverEnabled: true
+      cursorShape: root.actionable ? Qt.PointingHandCursor : Qt.ArrowCursor
+      onClicked: root.activate()
+    }
+
+    Rectangle {
+      id: whatsNew
+      visible: root.whatsNewShown
+      width: parent.width
+      height: 40
+      radius: 8
+      color: whatsNewPointer.containsMouse || activeFocus ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+      activeFocusOnTab: true
+      Accessible.role: Accessible.Link
+      Accessible.name: whatsNewLabel.text
+      Accessible.onPressAction: root.openWhatsNew()
+      Keys.onReturnPressed: root.openWhatsNew()
+      Keys.onSpacePressed: root.openWhatsNew()
+
+      Text {
+        id: whatsNewLabel
+        anchors.centerIn: parent
+        text: "What’s new?"
+        color: "white"
+        font.family: Shell.Theme.fontFamily
+        font.pixelSize: 13
+        font.weight: Font.Medium
+      }
+
+      MouseArea {
+        id: whatsNewPointer
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.openWhatsNew()
+      }
+    }
   }
 }
