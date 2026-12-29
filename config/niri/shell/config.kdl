@@ -28,6 +28,11 @@ binds {
     XF86MonBrightnessDown                allow-when-locked=true { spawn "qs" "-c" "pond-shell" "ipc" "call" "brightness" "decrease"; }
 }
 
+input {
+    // Focus the monitor under the mouse, without focusing windows on hover.
+    focus-follows-mouse outputs-only=true
+}
+
 cursor {
     xcursor-theme "capitaine-cursors"
     xcursor-size 24
