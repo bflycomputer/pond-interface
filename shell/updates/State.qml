@@ -16,7 +16,7 @@ Singleton {
     pending = "";
     Settings.State.close();
     Quickshell.execDetached(["sh", "-c", 'rm -f "$1.after"; echo updating > "$1"; '
-        + 'pm -u; case $? in 0) echo complete ;; 2) echo restart ;; *) echo failed ;; esac > "$1"; '
+        + 'pm -su; case $? in 0) echo complete ;; 2) echo restart ;; *) echo failed ;; esac > "$1"; '
         + 'action=$(cat "$1.after" 2>/dev/null) && [ -n "$action" ] && python3 "$2" "$action"',
       "sh", statusFile.path, Quickshell.shellDir + "/settings/session.py"]);
   }
@@ -32,14 +32,14 @@ Singleton {
     if (backgroundAction.running) return;
     background = enabled;
     backgroundAction.command = ["sudo", "-n", "/usr/bin/systemctl"].concat(enabled
-        ? ["enable", "--now", "pond-pm-download.timer"]
-        : ["disable", "--now", "pond-pm-download.timer", "pond-pm-download.service"]);
+        ? ["enable", "--now", "pm-prepare-update.timer"]
+        : ["disable", "--now", "pm-prepare-update.timer", "pm-prepare-update.service"]);
     backgroundAction.running = true;
   }
 
   Process {
     id: backgroundQuery
-    command: ["systemctl", "is-enabled", "--quiet", "pond-pm-download.timer"]
+    command: ["systemctl", "is-enabled", "--quiet", "pm-prepare-update.timer"]
     running: true
     onExited: exitCode => { if (!backgroundAction.running) root.background = exitCode === 0; }
   }
