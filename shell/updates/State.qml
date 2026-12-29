@@ -66,7 +66,7 @@ Singleton {
       if (exitCode !== 0 || (root.status !== "" && root.status !== "available")) return;
       const updates = output.text.trim();
       root.major = updates === "major";
-      root.status = root.major || updates === "true" ? "available" : "";
+      root.status = root.major || updates === "available" ? "available" : "";
     }
   }
 
