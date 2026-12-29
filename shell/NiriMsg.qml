@@ -51,12 +51,16 @@ Singleton {
 
   function _windowMoveActions(id, workspaceId, slot) {
     const window = _windows[id];
-    if (!window || !workspaces.some(w => w.id === workspaceId))
+    const target = workspaces.find(w => w.id === workspaceId);
+    if (!window || !target)
       return null;
     const actions = [];
+    // niri only animates the move when the workspace is given by index, which is per output.
+    const sameOutput = workspaces.some(w => w.id === window.workspaceId && w.output === target.output);
     if (window.workspaceId !== workspaceId)
       actions.push({ MoveWindowToWorkspace: { window_id: id,
-        reference: { Id: workspaceId }, focus: false } });
+        reference: sameOutput ? { Index: target.idx } : { Id: workspaceId },
+        focus: onFocusedOutput(workspaceId) } });
     if (!onFocusedOutput(workspaceId))
       return actions;
     if (window.isFloating)
