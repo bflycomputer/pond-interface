@@ -93,9 +93,17 @@ AuthSession {
     }
 
     Process {
-        command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q '^ - #'"]
+        id: enrollmentCheck
+        property bool answered: false
+        // Suspend deactivates the session, and fprintd then refuses the call: exit 2, not "none enrolled".
+        command: ["sh", "-c", "case $(fprintd-list \"$(id -un)\" 2>&1) in *' - #'*) exit 0;; *'failed:'*|*'Impossible to get devices:'*) exit 2;; *) exit 1;; esac"]
         running: true
         onExited: (exitCode, exitStatus) => {
+            if (exitCode === 2) {
+                fingerprintRetry.start();
+                return;
+            }
+            answered = true;
             fingerprint.available = exitCode === 0;
             enrolled.setText(String(fingerprint.available));
             if (fingerprint.available)
@@ -108,7 +116,10 @@ AuthSession {
         interval: 1000
         onTriggered: {
             interval = Math.min(interval * 2, 60000);
-            fingerprint.start();
+            if (enrollmentCheck.answered)
+                fingerprint.start();
+            else
+                enrollmentCheck.running = true;
         }
     }
 
