@@ -1,0 +1,6 @@
+[Desktop Entry]
+# Names the shell in system monitors. They skip NoDisplay entries, so OnlyShowIn keeps it out of launchers.
+Type=Application
+Name=Pond Shell
+Exec=qs -c pond-shell
+OnlyShowIn=X-None;
