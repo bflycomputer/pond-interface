@@ -44,7 +44,8 @@ Shell.PanelBackground {
     x: 260 - width
     capTop: 20
     visible: Battery.State.charging
-    text: root.charging ? "Charging" : "Charged"
+    text: root.charging ? "Charging"
+        : root.device.state === UPowerDeviceState.PendingCharge ? "Not charging" : "Charged"
     color: "#CBE25B"
   }
 
