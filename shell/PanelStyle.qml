@@ -71,7 +71,6 @@ QtObject {
     { x: 0, y: 9, blur: 10, alpha: 0.15 }
   ]
   readonly property color sliderFill: Theme.colors.sliderFill
-  readonly property color sliderBubble: Theme.colors.sliderBubble
   readonly property int audioRowHeight: 40
   readonly property int hoverExitDuration: 60
   readonly property int hoverCollapseDelay: 76

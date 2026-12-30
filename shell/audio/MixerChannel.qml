@@ -15,6 +15,9 @@ Item {
   readonly property int offset: Math.round(slider.value * 100) - 100
   readonly property real handleCenterY: slider.y + slider.topPadding
       + slider.visualPosition * slider.availableHeight
+  readonly property bool handleHovered: pointer.hovered
+      && Math.abs(slider.y + pointer.point.position.y - handleCenterY) <= 13
+  readonly property bool handleActive: !!app && (handleHovered || slider.pressed)
   readonly property bool live: {
     for (let i = 0; i < monitors.count; i++) {
       if (monitors.objectAt(i)?.live)
@@ -95,24 +98,36 @@ Item {
     }
     onMoved: Audio.State.setAppVolume(root.app, slider.value)
 
-    HoverHandler { cursorShape: Qt.PointingHandCursor }
+    HoverHandler {
+      id: pointer
+      cursorShape: slider.pressed ? Qt.ClosedHandCursor
+          : root.handleHovered ? Qt.OpenHandCursor : Qt.PointingHandCursor
+    }
   }
 
   Rectangle {
     id: handle
-    y: root.handleCenterY - 13
-    width: 26
-    height: 26
-    radius: 13
+    x: 13 - width / 2
+    y: root.handleCenterY - height / 2
+    width: slider.pressed ? 20 : 26
+    height: width
+    radius: width / 2
     visible: !!root.app
-    color: PanelStyle.sliderFill
+    color: slider.pressed ? PanelStyle.accent : PanelStyle.sliderFill
     border.width: 1
-    border.color: PanelStyle.border
+    border.color: root.handleHovered && !slider.pressed ? PanelStyle.accent : PanelStyle.border
+
+    Behavior on width {
+      NumberAnimation {
+        duration: PanelStyle.controlDuration
+        easing.type: Easing.OutCubic
+      }
+    }
 
     Text {
       anchors.centerIn: parent
       anchors.verticalCenterOffset: 1
-      visible: root.offset !== 0
+      visible: root.offset !== 0 && !root.handleActive
       text: Math.abs(root.offset)
       color: PanelStyle.surface
       font.family: Theme.fontFamily
@@ -125,12 +140,19 @@ Item {
     anchors.right: handle.left
     anchors.rightMargin: 4
     anchors.verticalCenter: handle.verticalCenter
-    visible: handle.visible && root.offset !== 0
+    visible: handle.visible && root.offset !== 0 && !root.handleActive
     text: root.offset > 0 ? "+" : "-"
     color: Theme.colors.text
     font.family: Theme.fontFamily
     font.weight: Font.Medium
     font.pixelSize: 15
+  }
+
+  SliderBubble {
+    x: 13 - width / 2
+    y: root.handleCenterY - 37
+    shown: root.handleActive
+    text: (root.offset > 0 ? "+" : "") + root.offset
   }
 
   Image {

@@ -126,45 +126,11 @@ T.Slider {
     }
   }
 
-  Item {
-    id: valueBubble
-    z: 3
-    x: root.handleCenterX - 13
+  SliderBubble {
+    x: root.handleCenterX - width / 2
     y: -19
-    width: 26
-    height: 22
-    visible: opacity > 0.001
-    opacity: root.handleHovered || root.pressed ? 1 : 0
-
-    Behavior on opacity {
-      NumberAnimation {
-        duration: PanelStyle.controlDuration
-        easing.type: Easing.OutCubic
-      }
-    }
-
-    Shadow {
-      anchors.fill: parent
-      cornerRadius: 4
-      shadows: PanelStyle.controlShadows
-    }
-
-    Rectangle {
-      anchors.fill: parent
-      radius: 4
-      color: PanelStyle.sliderBubble
-
-      Text {
-        anchors.centerIn: parent
-        text: Math.round(root.visualValue * 100)
-        color: "black"
-        font.family: Theme.fontFamily
-        font.weight: Font.Medium
-        font.pixelSize: 13
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-      }
-    }
+    shown: root.handleHovered || root.pressed
+    text: Math.round(root.visualValue * 100)
   }
 
   HoverHandler {
