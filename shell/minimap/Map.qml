@@ -110,9 +110,9 @@ Shell.Card {
   }
 
   function rowOffset(workspaceId, number, outputName) {
-    if (!dragSession.active || dragSession.windowDrag || number < 1)
-      return 0;
     const source = dragSession.source;
+    if (!source || dragSession.windowDrag || number < 1)
+      return 0;
     if (source.workspaceId === workspaceId)
       return dragSession.rowOffset;
     if (source.outputName !== outputName)

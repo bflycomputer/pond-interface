@@ -7,7 +7,6 @@ Item {
   id: root
   property real collapseProgress: 0
   readonly property alias blurRegion: background.blurRegion
-  onYChanged: blurRegion.changed()
   readonly property bool empty: Notifications.State.notificationCount === 0
   property bool previewFits: true
   readonly property real previewHeight: 47 + preview.height

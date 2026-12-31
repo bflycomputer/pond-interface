@@ -5,9 +5,7 @@ import "audio" as Audio
 import "bluetooth" as Bluetooth
 import "settings" as Settings
 import "wifi" as Wifi
-import "calendar" as Calendar
-import "media" as Media
-import "minimap" as Minimap
+import "modules" as Modules
 import "notifications" as Notifications
 import "installs" as Installs
 import Pond.Screenshot as Screenshot
@@ -20,9 +18,10 @@ PanelWindow {
   signal toggleRequested
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
       Theme.sidebarCardCollapsedWidth, Theme.collapseWidth(collapseProgress))
-  readonly property real notificationCardCenterY: mainStack.y + notificationCard.y - scroll.contentY + 24
+  property var modules: ({})
+  readonly property real notificationCardCenterY: mainStack.y + (modules.notifications?.y ?? 0) - scroll.contentY + 24
   readonly property bool notificationPreviewFits: notificationCardCenterY >= 24
-      && notificationCardCenterY - 24 + notificationCard.previewHeight + Theme.sidebarCardGap <= bottomStack.y
+      && notificationCardCenterY - 24 + modules.notifications?.item.previewHeight + Theme.sidebarCardGap <= bottomStack.y
   readonly property bool fullscreenCovered: controls.fullscreenCovered
 
   readonly property real panelX: Theme.sidebarOuterMargin + cardWidth + Theme.sidebarCardGap
@@ -102,9 +101,9 @@ PanelWindow {
   onHeightChanged: cardBlur.changed()
   Region {
     id: cardBlur
-    regions: [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
-      notificationCard.blurRegion, installsCard.blurRegion, belowCards, controls.blurRegion,
-      wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion]
+    regions: Object.values(root.modules).map(module => module.item.blurRegion).concat(
+      installsCard.blurRegion, belowCards, controls.blurRegion,
+      wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion)
   }
   Region {
     id: belowCards
@@ -119,8 +118,7 @@ PanelWindow {
       audioPanel.visible ? panelX + audioPanel.width + 67 : 0,
       bluetoothPanel.visible ? panelX + bluetoothPanel.width + 67 : 0))
   mask: Region {
-    width: root.panelOpen ? root.implicitWidth : Math.ceil(Theme.sidebarOuterMargin + Math.max(root.cardWidth,
-        workspacesCard.width, mediaCard.width, controls.width) + 8)
+    width: root.panelOpen ? root.implicitWidth : Math.ceil(Theme.sidebarOuterMargin + Math.max(root.cardWidth, controls.width) + 8)
     height: root.height
     // Let the background receive clicks between the card stacks.
     Region {
@@ -141,7 +139,7 @@ PanelWindow {
   anchors { left: true; top: true; bottom: true }
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "pond-sidebar"
-  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active
+  WlrLayershell.keyboardFocus: modules.minimap?.item.dragSession.active
       ? WlrKeyboardFocus.Exclusive : panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   WlrLayershell.exclusionMode: ExclusionMode.Normal
   exclusiveZone: Theme.sidebarOuterMargin + (expanded
@@ -172,35 +170,26 @@ PanelWindow {
       y: Theme.sidebarOuterMargin
       spacing: Theme.sidebarCardGap
 
-      Calendar.Clock {
-        id: timeCard
-        width: root.cardWidth
-        collapseProgress: root.collapseProgress
-        onClicked: root.togglePopup("calendar")
-        onBatteryClicked: root.togglePopup("battery")
-      }
-
-      Minimap.Map {
-        id: workspacesCard
-        screen: root.screen
-        collapseProgress: root.collapseProgress
-        onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
-        onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
-        onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
-        onRevealRequested: row => scroll.reveal(row)
-      }
-
-      Media.Player {
-        id: mediaCard
-        collapseProgress: root.collapseProgress
-      }
-
-      Notifications.SidebarCard {
-        id: notificationCard
-        width: root.cardWidth
-        collapseProgress: root.collapseProgress
-        previewFits: root.notificationPreviewFits
-        onPanelRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
+      Repeater {
+        model: ScriptModel { values: Modules.State.order }
+        Modules.Module {
+          required property string modelData
+          key: modelData
+          width: root.cardWidth
+          screen: root.screen
+          collapseProgress: root.collapseProgress
+          previewFits: root.notificationPreviewFits
+          onYChanged: cardBlur.changed()
+          onPopupRequested: name => root.togglePopup(name)
+          onNotificationsRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
+          onRevealRequested: item => scroll.reveal(item)
+        }
+        onItemAdded: (index, item) => root.modules = Object.assign({}, root.modules, {[item.key]: item})
+        onItemRemoved: (index, item) => {
+          const next = Object.assign({}, root.modules);
+          delete next[item.key];
+          root.modules = next;
+        }
       }
 
       Installs.SidebarCard {
