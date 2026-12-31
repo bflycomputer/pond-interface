@@ -12,17 +12,25 @@ PanelWindow {
   readonly property bool fullscreen: bar.fullscreenCovered
 
   screen: bar.screen
-  visible: Battery.State.alert > 0 && (fullscreen || bar.collapseProgress > 0.42)
+  visible: Battery.State.alert > 0 && (fullscreen || bar.toastsFloating)
   color: "transparent"
-  implicitWidth: card.width + 68
-  implicitHeight: card.height + (fullscreen ? 54 : 145)
+  // Away from fullscreen the surface stays flush with the sidebar's edge and
+  // the card moves inside it as the bar slides in and out.
+  readonly property real insetX: 20 + (Shell.Placement.horizontal ? bar.toastShift : bar.visibleInset)
+  readonly property real insetY: 20 + (Shell.Placement.horizontal ? bar.visibleInset : 0)
+      + (above.visible ? above.cardHeight : 0)
+  implicitWidth: fullscreen ? card.width + 68 : Math.ceil(insetX) + card.width + 34
+  implicitHeight: card.height + (fullscreen ? 54 : Math.ceil(insetY) + 131)
   mask: Region { item: card }
 
-  anchors { left: true; top: !root.fullscreen; bottom: root.fullscreen }
+  anchors {
+    left: root.fullscreen || Shell.Placement.position === "left"
+    right: !root.fullscreen && Shell.Placement.position !== "left"
+    top: !root.fullscreen && !Shell.Placement.atBottom
+    bottom: root.fullscreen || Shell.Placement.atBottom
+  }
   margins {
-    left: Math.round(fullscreen ? (screen.width - card.width) / 2
-        : Shell.Theme.sidebarOuterMargin + bar.cardWidth + 20) - card.x
-    top: (above.visible ? 20 + above.cardHeight : 20) - card.y
+    left: fullscreen ? Math.round((screen.width - card.width) / 2) - 34 : 0
   }
 
   WlrLayershell.layer: WlrLayer.Overlay
@@ -31,8 +39,9 @@ PanelWindow {
 
   Item {
     id: card
-    x: 34
-    y: 14
+    x: root.fullscreen ? 34 : Shell.Placement.position === "left" ? root.insetX
+        : root.width - root.insetX - width
+    y: root.fullscreen ? 14 : Shell.Placement.atBottom ? root.height - root.insetY - height : root.insetY
     width: root.fullscreen ? Math.ceil(label.implicitWidth) + 46 : 140
     height: root.fullscreen ? 32 : 34
 

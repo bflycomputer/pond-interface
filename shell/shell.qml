@@ -3,8 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "apps" as Apps
 import "battery" as Battery
 import "calendar" as Calendar
+import "desktop" as Desktop
 import "settings" as Settings
 import "settings/appearance" as Appearance
 import "settings/system" as System
@@ -14,7 +16,6 @@ import Pond.System
 
 ShellRoot {
   id: root
-  property bool expanded: true
 
   Shortcuts {}
 
@@ -66,7 +67,9 @@ ShellRoot {
 
   IpcHandler {
     target: "sidebar"
-    function toggle() { root.expanded = !root.expanded; }
+    function toggle() { Placement.toggleExpanded(); }
+    // Bring an auto-hidden sidebar out as if hovered, or send it back.
+    function reveal() { Placement.revealRequested(Displays.sidebarFor(NiriMsg.focusedOutputName)); }
   }
 
   IpcHandler {
@@ -95,6 +98,18 @@ ShellRoot {
         imageSource: Appearance.State.wallpaperUrl
       }
       Settings.Window { menuScreen: modelData }
+      Desktop.DesktopWindow { screen: modelData }
+      LazyLoader {
+        active: Desktop.State.editingOutput === modelData.name
+        Scope {
+          Desktop.Backdrop { screen: modelData }
+          Desktop.Editor { screen: modelData }
+        }
+      }
+      LazyLoader {
+        active: Desktop.State.picking?.output === modelData.name
+        Desktop.AppsPickerWindow { screen: modelData }
+      }
     }
   }
 
@@ -105,15 +120,17 @@ ShellRoot {
       Sidebar {
         id: sidebar
         screen: modelData
-        expanded: root.expanded
-        onToggleRequested: root.expanded = !root.expanded
+        expanded: Placement.expanded
+        onToggleRequested: Placement.toggleExpanded()
       }
       Notifications.ToastWindow { id: toast; bar: sidebar }
       Notifications.CenterWindow { bar: sidebar }
       Calendar.Window { bar: sidebar }
+      Apps.PickerWindow { bar: sidebar }
       Battery.Window { bar: sidebar }
       Battery.Notification { bar: sidebar; above: toast }
       PanelDismissWindow { bar: sidebar }
+      SidebarEdge { bar: sidebar }
     }
   }
 }

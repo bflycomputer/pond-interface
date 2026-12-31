@@ -8,8 +8,8 @@ import ".." as Shell
 PanelWindow {
   id: root
   required property var bar
-  readonly property real panelLeft: Shell.Theme.sidebarOuterMargin + bar.cardWidth + 10
-  readonly property real panelTop: Shell.Theme.sidebarOuterMargin
+  readonly property real panelLeft: bar.popupX(calendar.width, 0)
+  readonly property real panelTop: bar.popupY(calendar.height, 0)
 
   screen: bar.screen
   visible: bar.popup === "calendar"
@@ -23,7 +23,7 @@ PanelWindow {
 
   mask: Region {
     intersection: Intersection.Subtract
-    regions: [root.bar.mask]
+    regions: [root.bar.screenMask]
   }
 
   onVisibleChanged: {

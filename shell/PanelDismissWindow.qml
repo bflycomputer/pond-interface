@@ -22,7 +22,7 @@ PanelWindow {
     bottom: true
   }
 
-  WlrLayershell.layer: WlrLayer.Top
+  WlrLayershell.layer: bar.fullscreenCovered ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "pond-controls-dismiss-"
       + (screen ? screen.name : "unknown")
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
@@ -30,7 +30,7 @@ PanelWindow {
 
   mask: Region {
     intersection: Intersection.Subtract
-    regions: [root.bar.mask]
+    regions: [root.bar.screenMask]
   }
 
   MouseArea {

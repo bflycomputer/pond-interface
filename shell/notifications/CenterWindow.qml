@@ -30,9 +30,10 @@ PanelWindow {
                  + effectiveListHeight,
                  Notifications.Style.panelMaxHeight)
       : effectiveListHeight
-  readonly property real panelLeft: Shell.Theme.sidebarOuterMargin + bar.cardWidth
-      + Notifications.Style.desktopMargin
-  readonly property real panelTop: panelHeight >= Notifications.Style.panelMaxHeight
+  readonly property real panelLeft: bar.popupX(Notifications.Style.panelWidth, bar.notificationCardCenterX)
+      - (Shell.Placement.horizontal ? 0 : (1 - reveal) * (Shell.Placement.mirrored ? -4 : 4))
+  readonly property real panelTop: Shell.Placement.horizontal ? bar.popupY(panelHeight, 0)
+      : panelHeight >= Notifications.Style.panelMaxHeight
       ? Notifications.Style.desktopMargin
       : Math.max(Notifications.Style.desktopMargin,
                  Math.min(bar.notificationCardCenterY - panelHeight / 2,
@@ -62,7 +63,7 @@ PanelWindow {
 
   mask: Region {
     intersection: Intersection.Subtract
-    regions: [root.bar.mask]
+    regions: [root.bar.screenMask]
   }
 
   Behavior on reveal { Shell.Motion { duration: Notifications.Style.panelDuration } }
@@ -75,7 +76,7 @@ PanelWindow {
   }
 
   MouseArea {
-    x: root.panelLeft - (1 - root.reveal) * 4
+    x: root.panelLeft
     y: root.panelTop
     width: Notifications.Style.interactiveWidth
     height: root.panelHeight
@@ -95,7 +96,7 @@ PanelWindow {
 
   Rectangle {
     id: panelBackground
-    x: root.panelLeft - (1 - root.reveal) * 4
+    x: root.panelLeft
     y: root.panelTop
     width: Notifications.Style.panelWidth
     height: root.panelHeight
@@ -165,7 +166,7 @@ PanelWindow {
 
   ClippingRectangle {
     id: listClip
-    x: root.panelLeft - (1 - root.reveal) * 4
+    x: root.panelLeft
     y: root.panelTop + (root.listMode ? 60 : 0)
     width: 280
     height: root.panelHeight - (root.listMode ? 60 : 0)
