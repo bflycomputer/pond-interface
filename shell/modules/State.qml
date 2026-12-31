@@ -11,7 +11,8 @@ Singleton {
     StandardPaths.writableLocation(StandardPaths.ConfigLocation).toString().replace("file://", "") + "/pond-interface/modules"]
   property var found: []
   property var installed: null
-  readonly property var order: installed ? ["time", "minimap", "media", "notifications"] : []
+  property var chosen: null
+  readonly property var order: installed ? chosen ?? ["time", "minimap", "media", "notifications"] : []
 
   function look() {
     // A list of a folder that doesn't exist shows the working directory instead.
@@ -22,6 +23,7 @@ Singleton {
       if (String(next) !== String(found)) Quickshell.reload(false);
       return;
     }
+    sidebarFile.waitForJob();
     found = next;
     installed = read();
   }
@@ -39,6 +41,20 @@ Singleton {
     return modules;
   }
 
+  FileView {
+    id: sidebarFile
+    path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/pond-interface/sidebar.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try {
+        const {modules} = JSON.parse(text());
+        root.chosen = modules?.filter((key, index) => modules.indexOf(key) === index);
+      } catch (e) { console.warn("sidebar.json:", e); }
+    }
+    onLoadFailed: root.chosen = null
+  }
   Variants {
     id: folderLists
     model: root.folders
