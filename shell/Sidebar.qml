@@ -182,7 +182,7 @@ PanelWindow {
           onYChanged: cardBlur.changed()
           onPopupRequested: name => root.togglePopup(name)
           onNotificationsRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
-          onRevealRequested: item => scroll.reveal(item)
+          onRevealRequested: item => { if (!root.expanded) scroll.reveal(item); }
         }
         onItemAdded: (index, item) => root.modules = Object.assign({}, root.modules, {[item.key]: item})
         onItemRemoved: (index, item) => {

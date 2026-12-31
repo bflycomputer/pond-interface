@@ -9,13 +9,13 @@ Item {
   readonly property alias blurRegion: background.blurRegion
   readonly property bool empty: Notifications.State.notificationCount === 0
   property bool previewFits: true
-  readonly property real previewHeight: 47 + preview.height
+  readonly property real previewHeight: 47 + preview.targetHeight
   signal panelRequested
   property real transientProgress: Notifications.State.transientVisible && previewFits ? 1 : 0
   readonly property real inlineAmount: transientProgress * (1 - Shell.Theme.collapseHeight(collapseProgress))
   readonly property real previewOpacity: inlineAmount >= 0.54 ? 1 : 0
   readonly property var notification: Notifications.State.currentTransient
-  implicitHeight: 48 + (previewHeight - 48) * inlineAmount
+  implicitHeight: 48 + (47 + preview.height - 48) * inlineAmount
   Behavior on transientProgress { Shell.Motion {} }
 
   Shell.Card {
