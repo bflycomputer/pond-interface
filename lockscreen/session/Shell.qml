@@ -74,6 +74,19 @@ ShellRoot {
             }
         }
     }
+    // Mod+L connects here: starting `qs ipc` to ask the same takes about 50 ms.
+    SocketServer {
+        active: true
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/pond-lock-${Quickshell.env("WAYLAND_DISPLAY")}.sock`
+        handler: Socket {
+            onConnectedChanged: {
+                if (!connected)
+                    return;
+                root.lock();
+                connected = false;
+            }
+        }
+    }
     IpcHandler {
         target: "lockscreen"
         function lock(): void { root.lock(); }
