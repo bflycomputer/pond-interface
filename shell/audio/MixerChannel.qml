@@ -93,7 +93,11 @@ Item {
       when: !slider.pressed
       restoreMode: Binding.RestoreNone
     }
-    onMoved: Audio.State.setAppVolume(root.app, slider.value)
+    onMoved: {
+      if (slider.pressed && Math.abs(root.offset) <= 1)
+        slider.value = 1;
+      Audio.State.setAppVolume(root.app, slider.value);
+    }
 
     HoverHandler { cursorShape: Qt.PointingHandCursor }
   }
