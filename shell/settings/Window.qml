@@ -20,8 +20,7 @@ PanelWindow {
 
   required property var menuScreen
   property var bar: null
-  readonly property bool customizing: displayedPage === "customization" && Settings.State.page !== ""
-  readonly property real barWidth: customizing && bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
+  readonly property real barWidth: Settings.State.customizing && bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
 
   property bool presented: false
   property int revealStep: -1
@@ -140,8 +139,8 @@ PanelWindow {
 
   Rectangle {
     anchors { fill: parent; leftMargin: root.barWidth }
-    color: root.customizing ? "black" : Settings.Style.overlay
-    opacity: !root.targetOpen ? 0 : root.customizing ? 0.5 : Settings.Style.overlayOpacity
+    color: Settings.State.customizing ? "black" : Settings.Style.overlay
+    opacity: !root.targetOpen ? 0 : Settings.State.customizing ? 0.5 : Settings.Style.overlayOpacity
 
     Behavior on opacity {
       NumberAnimation {
@@ -270,7 +269,7 @@ PanelWindow {
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
       system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, security: securityPage, fingerprints: fingerprintsPage, enroll: enrollPage,
       lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage, updates: updatesPage,
-      customization: customizationPage
+      customization: customizationPage, module: modulePage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -313,7 +312,7 @@ PanelWindow {
     }
   }
   Repeater {
-    model: ScriptModel { values: root.modalOpen && root.customizing && root.bar ? Modules.State.order : [] }
+    model: ScriptModel { values: root.modalOpen && Settings.State.page === "customization" && root.bar ? Modules.State.order : [] }
     Customization.Number {
       required property string modelData
       required property int index
@@ -329,6 +328,14 @@ PanelWindow {
     id: customizationPage
     Customization.Panel {
       availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - root.barWidth - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: modulePage
+    Customization.Editor {
+      screen: root.menuScreen
+      availableHeight: Math.max(200, root.height - 200)
       scale: Math.min(1, (root.width - root.barWidth - 60) / implicitWidth)
     }
   }

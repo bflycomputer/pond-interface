@@ -39,6 +39,11 @@ Settings.Modal {
     dragging = "";
     Modules.State.save();
   }
+  function open(key) {
+    if (!Modules.State.installed[key]) return;
+    Modules.State.editing = key;
+    Settings.State.openPage("module");
+  }
 
   Item {
     id: list
@@ -59,13 +64,17 @@ Settings.Modal {
         required property int index
         readonly property bool lifted: root.dragging === modelData
         readonly property real lift: root.raised === modelData ? root.lift : 0
+        readonly property var module: Modules.State.installed[modelData]
         y: lifted ? root.dragY : index * root.pitch
         z: lifted || settle.running ? 1 : 0
         width: list.width; height: 50
         activeFocusOnTab: true
-        Accessible.role: Accessible.ListItem
+        Accessible.role: module ? Accessible.Button : Accessible.ListItem
         Accessible.name: `${index + 1}, ${title.text}`
         Accessible.description: "Use Alt and the up or down arrow to move it."
+        Accessible.onPressAction: root.open(modelData)
+        Keys.onReturnPressed: root.open(modelData)
+        Keys.onSpacePressed: root.open(modelData)
         Keys.onPressed: event => {
           const to = index + (event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0);
           if (!(event.modifiers & Qt.AltModifier) || to === index || !root.order[to]) return;
@@ -102,11 +111,26 @@ Settings.Modal {
         }
         Text {
           id: title
-          x: 52; width: parent.width - 68; anchors.verticalCenter: parent.verticalCenter
+          x: 52; width: summary.x - 60; anchors.verticalCenter: parent.verticalCenter
           text: Modules.State.title(row.modelData)
           elide: Text.ElideRight
           color: Shell.Theme.colors.text
           font.family: Shell.Theme.fontFamily; font.pixelSize: 15; font.weight: Font.Medium
+        }
+        Text {
+          id: summary
+          anchors { right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter }
+          visible: !!row.module
+          text: Modules.State.summary(row.modelData)
+          color: Shell.Theme.colors.text; opacity: 0.7
+          font.family: Shell.Theme.fontFamily; font.pixelSize: 15
+        }
+        Image {
+          anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+          width: 16; height: 16
+          visible: !!row.module
+          source: Qt.resolvedUrl("../../assets/appearance/chevron.svg")
+          rotation: -90
         }
         MouseArea {
           id: mouse
@@ -126,7 +150,7 @@ Settings.Modal {
             }
             if (row.lifted) root.drag(mapToItem(list, 0, event.y).y - pressY);
           }
-          onReleased: if (row.lifted) root.drop()
+          onReleased: if (row.lifted) root.drop(); else if (containsMouse) root.open(row.modelData)
           onCanceled: if (row.lifted) root.drop()
         }
       }
@@ -135,7 +159,7 @@ Settings.Modal {
 
   overlay: Text {
     x: 42; y: 68
-    text: "Drag to reorder."
+    text: "Drag to reorder. Select a row with options to edit it."
     color: Shell.Theme.colors.text; opacity: 0.5
     font.family: Shell.Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium
   }

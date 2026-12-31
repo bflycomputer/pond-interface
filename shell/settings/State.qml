@@ -21,8 +21,9 @@ Singleton {
     "lock", "suspend", "reboot", "shutdown"
   ]
   readonly property var pages: [
-    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "security", "fingerprints", "enroll", "lock", "keyboard", "time", "timezone", "updates", "customization"
+    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "security", "fingerprints", "enroll", "lock", "keyboard", "time", "timezone", "updates", "customization", "module"
   ]
+  readonly property bool customizing: ["customization", "module"].includes(page)
   signal toast(string text)
 
   Timer {

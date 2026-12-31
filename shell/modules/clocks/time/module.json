@@ -1,4 +1,13 @@
 {
   "title": "Time",
-  "component": "Time.qml"
+  "description": "Show the local time, date and battery level.",
+  "component": "Time.qml",
+  "options": [
+    {
+      "group": "Clock", "name": "format", "type": "switch", "title": "Time format", "default": "",
+      "items": [{"value": "12", "label": "12 Hour"}, {"value": "24", "label": "24 Hour"}]
+    },
+    {"group": "Details", "name": "date", "type": "toggle", "title": "Show date", "default": true},
+    {"group": "Details", "name": "battery", "type": "toggle", "title": "Show battery", "default": true}
+  ]
 }

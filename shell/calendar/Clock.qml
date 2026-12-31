@@ -7,11 +7,15 @@ import "../settings/system" as System
 Shell.Card {
   id: root
 
+  property var options: ({date: true, battery: true, format: ""})
   property real collapseProgress: 0
   property date previewTime: systemClock.date
   signal clicked
   signal batteryClicked
-  readonly property bool battery: Battery.State.present
+  readonly property bool battery: Battery.State.present && options.battery
+  readonly property bool hour24: options.format ? options.format === "24" : System.DateTime.hour24
+  readonly property int periodInset: hour24 ? 13 : 0
+  readonly property int dateInset: periodInset + (options.date ? 0 : 46)
   readonly property bool low: Battery.State.low
   readonly property color batteryColor: Battery.State.charging ? "#CBE25B"
       : low ? Battery.State.lowColor : Shell.Theme.sidebarForeground
@@ -28,7 +32,7 @@ Shell.Card {
   implicitWidth: Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
       Shell.Theme.sidebarCardCollapsedWidth, Shell.Theme.collapseWidth(collapseProgress))
   implicitHeight: Shell.Theme.lerp(battery ? (low ? 115 : 75) : Shell.Theme.sidebarTimeExpandedHeight,
-      battery ? 155 : 113, Shell.Theme.collapseHeight(collapseProgress))
+      (battery ? 155 : 113) - dateInset, Shell.Theme.collapseHeight(collapseProgress))
   radius: Shell.Theme.lerp(12, Shell.Theme.sidebarCardRadius, Shell.Theme.collapseWidth(collapseProgress))
   color: Shell.Theme.translucent
       ? (cardHovered && !battery ? Shell.Theme.sidebarCardHoverFill : Shell.Theme.sidebarCardFill)
@@ -73,7 +77,7 @@ Shell.Card {
       y: 8
       height: 42
       // An unpadded hour leaves room for AM/PM beside every possible time.
-      text: System.DateTime.time(root.previewTime).split(" ")[0]
+      text: Qt.formatTime(root.previewTime, root.hour24 ? "HH:mm" : "h:mm AP").split(" ")[0]
       color: Shell.Theme.sidebarForeground
       font.family: "Advent Pro"
       font.weight: Font.Normal
@@ -90,7 +94,7 @@ Shell.Card {
 
       x: timeText.x + Math.ceil(timeText.implicitWidth - timeText.font.letterSpacing) + 4
       y: 35 + periodMetrics.capitalHeight - baselineOffset
-      visible: !System.DateTime.hour24
+      visible: !root.hour24
       text: Qt.formatTime(root.previewTime, "AP")
       color: Shell.Theme.sidebarForeground
       opacity: 0.7
@@ -102,6 +106,7 @@ Shell.Card {
 
     Rectangle {
       id: dateBox
+      visible: root.options.date
 
       x: 104
       y: 9
@@ -249,7 +254,7 @@ Shell.Card {
 
     readonly property real topPadding: 16
     readonly property real lineStep: 13
-    readonly property real dateTop: 75
+    readonly property real dateTop: 75 - root.periodInset
     readonly property color dividerColor: Shell.Theme.sidebarDivider
     FontMetrics {
       id: compactMetrics
@@ -261,7 +266,7 @@ Shell.Card {
       x: 0
       y: collapsedContent.topPadding + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
-      text: Qt.formatTime(root.previewTime, System.DateTime.hour24 ? "HH" : "hh AP").split(" ")[0]
+      text: Qt.formatTime(root.previewTime, root.hour24 ? "HH" : "hh AP").split(" ")[0]
       color: Shell.Theme.sidebarForeground
       opacity: Shell.Theme.ramp(root.collapsedProgress, 0.00, 0.32)
       font.family: Shell.Theme.plexFontFamily
@@ -287,7 +292,7 @@ Shell.Card {
       x: 0
       y: collapsedContent.topPadding + 2 * collapsedContent.lineStep + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
-      visible: !System.DateTime.hour24
+      visible: !root.hour24
       text: Qt.formatTime(root.previewTime, "AP")
       color: Shell.Theme.sidebarForeground
       opacity: 0.3 * Shell.Theme.ramp(root.collapsedProgress, 0.24, 0.56)
@@ -299,8 +304,9 @@ Shell.Card {
 
     Rectangle {
       id: compactDivider
+      visible: root.options.date
       anchors.horizontalCenter: parent.horizontalCenter
-      y: 63 - height / 2
+      y: 63 - root.periodInset - height / 2
       width: 16
       height: 1
       color: collapsedContent.dividerColor
@@ -309,6 +315,7 @@ Shell.Card {
 
     Text {
       x: 0
+      visible: root.options.date
       y: collapsedContent.dateTop + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
       text: Qt.formatDateTime(root.previewTime, "ddd").slice(0, 2).toUpperCase()
@@ -322,6 +329,7 @@ Shell.Card {
 
     Text {
       x: 0
+      visible: root.options.date
       y: collapsedContent.dateTop + collapsedContent.lineStep + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
       text: Qt.formatDate(root.previewTime, "dd")
@@ -335,7 +343,7 @@ Shell.Card {
 
     Rectangle {
       anchors.horizontalCenter: parent.horizontalCenter
-      y: 110 - height / 2
+      y: 110 - root.dateInset - height / 2
       width: 16
       height: 1
       visible: root.battery
@@ -344,7 +352,7 @@ Shell.Card {
 
     Rectangle {
       x: 8
-      y: 115
+      y: 115 - root.dateInset
       width: 32
       height: 32
       radius: 8

@@ -21,9 +21,13 @@ Loader {
 
   onKeyChanged: {
     const builtIn = {minimap: minimap, media: media, notifications: notifications}[key];
-    const component = Modules.State.installed[key]?.component;
+    const module = Modules.State.installed[key];
     if (builtIn) sourceComponent = builtIn;
-    else if (component) setSource(component, {collapseProgress: Qt.binding(() => root.collapseProgress)});
+    else if (module) {
+      const properties = {collapseProgress: Qt.binding(() => root.collapseProgress)};
+      if (module.options) properties.options = Qt.binding(() => Modules.State.optionsFor(root.key));
+      setSource(module.component, properties);
+    }
   }
   Connections {
     target: root.item

@@ -12,11 +12,29 @@ Singleton {
   property var found: []
   property var installed: null
   property var chosen: null
-  readonly property var builtInTitles: ({minimap: "Minimap", media: "Music player", notifications: "Notifications"})
+  property var options: ({})
+  property string editing: "time"
+  readonly property var builtInTitles: ({media: "Music player", notifications: "Notifications"})
   readonly property var order: installed ? chosen ?? ["time", "minimap", "media", "notifications"] : []
 
   function title(key) {
     return builtInTitles[key] ?? installed[key]?.title ?? key;
+  }
+  function summary(key) {
+    const count = installed[key]?.options?.length ?? 0;
+    return count + (count === 1 ? " option" : " options");
+  }
+  function optionsFor(key) {
+    const values = {};
+    for (const {name, default: preset} of installed[key]?.options ?? []) {
+      const value = options[key]?.[name];
+      values[name] = typeof value === typeof preset ? value : preset;
+    }
+    return values;
+  }
+  function setOption(key, name, value) {
+    options = Object.assign({}, options, {[key]: Object.assign({}, options[key], {[name]: value})});
+    save();
   }
   function move(from, to) {
     const next = order.slice();
@@ -24,7 +42,7 @@ Singleton {
     chosen = next;
   }
   function save() {
-    sidebarFile.setText(JSON.stringify({modules: chosen}, null, 2) + "\n");
+    sidebarFile.setText(JSON.stringify({modules: order, options}, null, 2) + "\n");
   }
   function look() {
     // A list of a folder that doesn't exist shows the working directory instead.
@@ -40,7 +58,7 @@ Singleton {
     installed = read();
   }
   function read() {
-    const modules = {};
+    const modules = {minimap: {title: "Minimap", description: "See where your windows are across workspaces."}};
     for (const {modelData: folder, manifest} of moduleFiles.instances) {
       if (!manifest.text()) continue;
       const key = folder.replace(/.*\//, "");
@@ -61,11 +79,15 @@ Singleton {
     onFileChanged: reload()
     onLoaded: {
       try {
-        const {modules} = JSON.parse(text());
+        const {modules, options} = JSON.parse(text());
         root.chosen = modules?.filter((key, index) => modules.indexOf(key) === index);
+        root.options = options ?? {};
       } catch (e) { console.warn("sidebar.json:", e); }
     }
-    onLoadFailed: root.chosen = null
+    onLoadFailed: {
+      root.chosen = null;
+      root.options = {};
+    }
   }
   Variants {
     id: folderLists

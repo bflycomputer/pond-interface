@@ -26,7 +26,7 @@ PanelWindow {
   readonly property bool notificationPreviewFits: notificationCardCenterY >= 24
       && notificationCardCenterY - 24 + modules.notifications?.item.previewHeight + Theme.sidebarCardGap <= bottomStack.y
   readonly property bool fullscreenCovered: controls.fullscreenCovered
-  readonly property bool customizing: Settings.State.opened && Settings.State.page === "customization"
+  readonly property bool customizing: Settings.State.opened && Settings.State.customizing
       && Settings.State.outputName === screen.name
 
   readonly property real panelX: Theme.sidebarOuterMargin + cardWidth + Theme.sidebarCardGap
