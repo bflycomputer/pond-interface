@@ -36,7 +36,7 @@ Rectangle {
 
   Shell.GradientFill { fill: root.fill }
   // Stop dialog clicks from reaching the outside-dismiss area.
-  MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+  MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton }
   Text {
     x: 30; y: 20
     text: root.title

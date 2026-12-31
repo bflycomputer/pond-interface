@@ -438,6 +438,14 @@ PanelWindow {
       scale: Math.min(1, (root.width - 60) / implicitWidth)
     }
   }
+  TapHandler {
+    enabled: root.targetOpen
+    acceptedButtons: Qt.BackButton | Qt.ForwardButton
+    onTapped: (point, button) => {
+      if (button === Qt.ForwardButton) Settings.State.forward();
+      else if (button === Qt.BackButton && root.modalOpen) modal.item.backRequested();
+    }
+  }
   Item {
     focus: root.cardsOpen
     Keys.onEscapePressed: Settings.State.close()

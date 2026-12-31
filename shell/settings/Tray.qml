@@ -88,7 +88,7 @@ Item {
     border.color: Settings.Style.menuControl
     visible: items.count > 0
 
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton }
 
     Row {
       id: buttons
@@ -149,7 +149,11 @@ Item {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
             property bool longPressed: false
-            onPressed: longPressed = false
+            onPressed: mouse => {
+              longPressed = false;
+              // The nested TapHandler makes this area take every button.
+              mouse.accepted = mouse.button !== Qt.BackButton && mouse.button !== Qt.ForwardButton;
+            }
             onClicked: mouse => {
               if (longPressed) return;
               if (mouse.button === Qt.RightButton) {

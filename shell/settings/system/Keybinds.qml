@@ -30,7 +30,7 @@ Settings.Modal {
     }
     return result;
   }
-  onBackRequested: Settings.State.back()
+  onBackRequested: { if (popup) dismiss(); else Settings.State.back(); }
   Keys.onEscapePressed: { if (search.input.text) search.input.clear(); else Settings.State.back(); }
   Component.onCompleted: run(["load"])
 

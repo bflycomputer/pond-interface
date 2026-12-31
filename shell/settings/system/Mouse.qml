@@ -72,7 +72,7 @@ Settings.Modal {
             width: 24; height: 24; radius: 12
             color: "#e7e7e7"; border.width: 2; border.color: Qt.tint(root.color, field.color)
           }
-          HoverHandler { cursorShape: Qt.PointingHandCursor }
+          Item { anchors.fill: parent; HoverHandler { cursorShape: Qt.PointingHandCursor } }
         }
       }
     }

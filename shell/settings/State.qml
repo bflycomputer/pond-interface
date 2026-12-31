@@ -12,6 +12,7 @@ Singleton {
   property bool opened: false
   property string page: ""
   property var pageHistory: []
+  property var forwardHistory: []
   property string outputName: ""
   signal opening
   property string pendingSessionAction: ""
@@ -43,6 +44,7 @@ Singleton {
     pendingSessionAction = "";
     outputName = requestedOutputName || focusedOutputName();
     pageHistory = [];
+    forwardHistory = [];
     page = initialPage;
     opening();
     opened = true;
@@ -55,13 +57,22 @@ Singleton {
   function openPage(name) {
     if (pages.indexOf(name) < 0) return;
     pageHistory = pageHistory.concat(page);
+    forwardHistory = [];
     page = name;
   }
 
   function back() {
     if (!pageHistory.length) { close(); return; }
+    if (page !== "enroll") forwardHistory = forwardHistory.concat(page);
     page = pageHistory[pageHistory.length - 1];
     pageHistory = pageHistory.slice(0, -1);
+  }
+
+  function forward() {
+    if (!forwardHistory.length) return;
+    pageHistory = pageHistory.concat(page);
+    page = forwardHistory[forwardHistory.length - 1];
+    forwardHistory = forwardHistory.slice(0, -1);
   }
 
   function toggle(requestedOutputName) {
