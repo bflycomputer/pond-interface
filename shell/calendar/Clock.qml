@@ -10,12 +10,15 @@ Shell.Card {
   property var options: ({date: true, battery: true, format: ""})
   property real collapseProgress: 0
   property date previewTime: systemClock.date
+  property Component face: null
+  property bool showsSeconds: false
   signal clicked
   signal batteryClicked
-  readonly property bool battery: Battery.State.present && options.battery
+  readonly property bool battery: Battery.State.present && !!options.battery
+  readonly property bool showsDate: options.date ?? true
   readonly property bool hour24: options.format ? options.format === "24" : System.DateTime.hour24
   readonly property int periodInset: hour24 ? 13 : 0
-  readonly property int dateInset: periodInset + (options.date ? 0 : 46)
+  readonly property int dateInset: periodInset + (showsDate ? 0 : 46)
   readonly property bool low: Battery.State.low
   Accessible.role: Accessible.Button
   Accessible.name: "Open calendar"
@@ -29,7 +32,7 @@ Shell.Card {
 
   implicitWidth: Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
       Shell.Theme.sidebarCardCollapsedWidth, Shell.Theme.collapseWidth(collapseProgress))
-  implicitHeight: Shell.Theme.lerp(battery ? (low ? 115 : 75) : Shell.Theme.sidebarTimeExpandedHeight,
+  implicitHeight: Shell.Theme.lerp(face ? 156 : battery ? (low ? 115 : 75) : Shell.Theme.sidebarTimeExpandedHeight,
       (battery ? 155 : 113) - dateInset, Shell.Theme.collapseHeight(collapseProgress))
   radius: Shell.Theme.lerp(12, Shell.Theme.sidebarCardRadius, Shell.Theme.collapseWidth(collapseProgress))
   color: Shell.Theme.translucent
@@ -43,7 +46,12 @@ Shell.Card {
 
   SystemClock {
     id: systemClock
-    precision: SystemClock.Minutes
+    precision: root.showsSeconds && root.collapseProgress < 0.56 ? SystemClock.Seconds : SystemClock.Minutes
+  }
+
+  Loader {
+    active: root.expandedOpacity > 0
+    sourceComponent: root.face
   }
 
   Item {
@@ -51,7 +59,7 @@ Shell.Card {
     width: Shell.Theme.sidebarCardExpandedWidth
     height: root.height
     opacity: root.expandedOpacity
-    visible: opacity > 0.001
+    visible: opacity > 0.001 && !root.face
 
     Rectangle {
       x: 4
@@ -104,7 +112,7 @@ Shell.Card {
 
     Rectangle {
       id: dateBox
-      visible: root.options.date
+      visible: root.showsDate
 
       x: 104
       y: 9
@@ -234,7 +242,7 @@ Shell.Card {
 
     Rectangle {
       id: compactDivider
-      visible: root.options.date
+      visible: root.showsDate
       anchors.horizontalCenter: parent.horizontalCenter
       y: 63 - root.periodInset - height / 2
       width: 16
@@ -245,7 +253,7 @@ Shell.Card {
 
     Text {
       x: 0
-      visible: root.options.date
+      visible: root.showsDate
       y: collapsedContent.dateTop + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
       text: Qt.formatDateTime(root.previewTime, "ddd").slice(0, 2).toUpperCase()
@@ -259,7 +267,7 @@ Shell.Card {
 
     Text {
       x: 0
-      visible: root.options.date
+      visible: root.showsDate
       y: collapsedContent.dateTop + collapsedContent.lineStep + compactMetrics.capitalHeight - baselineOffset
       width: parent.width
       text: Qt.formatDate(root.previewTime, "dd")

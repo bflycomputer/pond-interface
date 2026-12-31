@@ -32,7 +32,7 @@ Settings.Modal {
     x: 40; y: 143
     spacing: 24
     Repeater {
-      model: Array.from(new Set(Object.values(root.installed).map(({section}) => section ?? "Utility")))
+      model: Array.from(new Set(Object.values(root.installed).map(({section}) => section ?? "Utility"))).filter(name => name !== "Utility").concat("Utility")
       Item {
         id: section
         required property string modelData

@@ -1,0 +1,30 @@
+{
+  "title": "Modernist",
+  "description": "A classic analogue clock",
+  "section": "Time",
+  "component": "Modernist.qml",
+  "options": [
+    {
+      "group": "Clock style", "name": "markings", "type": "tiles", "default": "arabic",
+      "items": [
+        {"value": "arabic", "label": "Arabic", "icon": "arabic.svg"},
+        {"value": "roman", "label": "Roman", "icon": "roman.svg"},
+        {"value": "markers", "label": "Markers", "icon": "markers.svg"},
+        {"value": "none", "label": "None", "icon": "none.svg"}
+      ]
+    },
+    {
+      "group": "Colour", "name": "color", "type": "tiles", "default": "charcoal",
+      "items": [
+        {"value": "charcoal", "label": "Charcoal", "colors": ["#33f5f5f5", "#0ff5f5f5"]},
+        {"value": "porcelain", "label": "Porcelain", "colors": ["#f5f5f5", "#33f5f5f5"]},
+        {"value": "gold", "label": "Gold", "colors": ["#d3aa49", "#200909"]},
+        {"value": "midnight", "label": "Midnight", "colors": ["#b4c7e8", "#0f2133"]},
+        {"value": "linen", "label": "Linen", "colors": ["#d9c6aa", "#67564a"]},
+        {"value": "moss", "label": "Moss", "colors": ["#b6e382", "#192d1a"]},
+        {"value": "plum", "label": "Plum", "colors": ["#cba6f7", "#0f0b1e"]}
+      ]
+    },
+    {"group": "Second hand", "name": "secondHand", "type": "toggle", "title": "Show second hand", "default": true}
+  ]
+}

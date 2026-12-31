@@ -27,9 +27,9 @@ Singleton {
   }
   function optionsFor(key) {
     const values = {};
-    for (const {name, default: preset} of installed[key]?.options ?? []) {
+    for (const {name, items, default: preset} of installed[key]?.options ?? []) {
       const value = options[key]?.[name];
-      values[name] = typeof value === typeof preset ? value : preset;
+      values[name] = typeof value === typeof preset && (items?.some(item => item.value === value) ?? true) ? value : preset;
     }
     return values;
   }

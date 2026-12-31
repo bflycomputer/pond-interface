@@ -98,7 +98,7 @@ Settings.Modal {
             }
             Loader {
               readonly property var field: option.modelData
-              sourceComponent: ({toggle: toggle, switch: segments})[field.type]
+              sourceComponent: ({toggle: toggle, switch: segments, tiles: tiles})[field.type]
             }
           }
         }
@@ -140,6 +140,17 @@ Settings.Modal {
       title: field.title; toggle: true
       checked: root.values[field.name]
       onToggled: checked => Modules.State.setOption(root.key, field.name, checked)
+    }
+  }
+  Component {
+    id: tiles
+    Customization.Tiles {
+      readonly property var field: parent.field
+      x: -32
+      items: field.items
+      folder: root.module.component.replace(/[^/]*$/, "")
+      current: root.values[field.name]
+      onSelected: value => Modules.State.setOption(root.key, field.name, value)
     }
   }
   Component {
