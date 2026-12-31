@@ -35,6 +35,10 @@ Singleton {
   }
   function setOption(key, name, value) {
     options = Object.assign({}, options, {[key]: Object.assign({}, options[key], {[name]: value})});
+    if (order.includes(key)) save();
+  }
+  function toggle(key) {
+    chosen = order.includes(key) ? order.filter(other => other !== key) : order.concat(key);
     save();
   }
   function move(from, to) {

@@ -97,7 +97,7 @@ PanelWindow {
   onHeightChanged: cardBlur.changed()
   Region {
     id: cardBlur
-    regions: Array.from(composition.children).concat(profileSelector, tray, modal.item)
+    regions: Array.from(composition.children).concat(profileSelector, tray, modal.item, modal.item?.action)
         .filter(Boolean).map(item => item.blurRegion).filter(Boolean)
   }
 
@@ -269,7 +269,7 @@ PanelWindow {
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
       system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, security: securityPage, fingerprints: fingerprintsPage, enroll: enrollPage,
       lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage, updates: updatesPage,
-      customization: customizationPage, module: modulePage
+      customization: customizationPage, modules: modulesPage, module: modulePage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -312,7 +312,7 @@ PanelWindow {
     }
   }
   Repeater {
-    model: ScriptModel { values: root.modalOpen && Settings.State.page === "customization" && root.bar ? Modules.State.order : [] }
+    model: ScriptModel { values: root.modalOpen && ["customization", "modules"].includes(Settings.State.page) && root.bar ? Modules.State.order : [] }
     Customization.Number {
       required property string modelData
       required property int index
@@ -328,6 +328,14 @@ PanelWindow {
     id: customizationPage
     Customization.Panel {
       availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - root.barWidth - 60) / implicitWidth)
+    }
+  }
+  Component {
+    id: modulesPage
+    Customization.Library {
+      screen: root.menuScreen
+      availableHeight: Math.max(200, Math.min(745, root.height - 70))
       scale: Math.min(1, (root.width - root.barWidth - 60) / implicitWidth)
     }
   }

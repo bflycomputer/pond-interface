@@ -1,5 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
+import "." as Customization
 import ".." as Settings
 import "../system" as System
 import "../../modules" as Modules
@@ -11,12 +13,23 @@ Settings.Modal {
   readonly property string key: Modules.State.editing
   readonly property var module: Modules.State.installed[key]
   readonly property var values: Modules.State.optionsFor(key)
+  readonly property bool added: Modules.State.order.includes(key)
+  property bool changed: false
+  property var savedOptions
+  property alias action: membership
   implicitWidth: 800
   bodyTop: 0
   roundedContent: true
   contentHeight: Math.min(600, availableHeight)
-  onBackRequested: Settings.State.back()
-  Keys.onEscapePressed: Settings.State.back()
+  onBackRequested: leave()
+  Keys.onEscapePressed: leave()
+  Component.onCompleted: savedOptions = Modules.State.options
+  Component.onDestruction: if (!added) Modules.State.options = savedOptions
+
+  function leave() {
+    Settings.State.back();
+    if (changed && Settings.State.page === "modules") Settings.State.back();
+  }
 
   Item {
     width: 400; height: root.height
@@ -90,6 +103,32 @@ Settings.Modal {
           }
         }
       }
+    }
+  }
+
+  overlay: Customization.Button {
+    id: membership
+    readonly property Region blurRegion: Region {
+      item: root.added && root.blurRegion.item ? membership : null
+      radius: membership.radius
+    }
+    anchors.horizontalCenter: parent.horizontalCenter
+    y: root.height + 32
+    width: 251; height: 56; radius: 28
+    color: root.added ? "#8056575e" : "transparent"
+    accented: !root.added
+    Accessible.name: label.text
+    onClicked: {
+      root.changed = true;
+      if (root.added) root.savedOptions = Modules.State.options;
+      Modules.State.toggle(root.key);
+    }
+    Text {
+      id: label
+      anchors.centerIn: parent
+      text: root.added ? "Remove" : "Add"
+      color: membership.ink
+      font.family: Shell.Theme.fontFamily; font.pixelSize: 17; font.weight: Font.Medium; font.letterSpacing: 0.17
     }
   }
 

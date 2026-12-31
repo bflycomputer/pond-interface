@@ -19,7 +19,8 @@ Settings.Modal {
   title: "Customize sidebar"
   titleX: 42
   bodyTop: 110
-  contentHeight: list.y + order.length * pitch + 24
+  footerHeight: 82
+  contentHeight: list.y + order.length * pitch
   onBackRequested: Settings.State.back()
   Keys.onEscapePressed: {
     if (dragging) drop();
@@ -157,10 +158,34 @@ Settings.Modal {
     }
   }
 
-  overlay: Text {
-    x: 42; y: 68
-    text: "Drag to reorder. Select a row with options to edit it."
-    color: Shell.Theme.colors.text; opacity: 0.5
-    font.family: Shell.Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium
-  }
+  overlay: [
+    Text {
+      x: 42; y: 68
+      text: "Drag to reorder. Select a row with options to edit it."
+      color: Shell.Theme.colors.text; opacity: 0.5
+      font.family: Shell.Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium
+    },
+    Customization.Button {
+      id: add
+      x: 32; y: root.height - 82
+      width: root.width - 64; height: 50; radius: 12
+      color: "transparent"
+      border { width: 1; color: "#12ffffff" }
+      Accessible.name: "Add module"
+      onClicked: Settings.State.openPage("modules")
+      Item {
+        x: caption.x - 31; anchors.verticalCenter: parent.verticalCenter
+        width: 23; height: 23
+        Rectangle { anchors.centerIn: parent; width: 12; height: 2; color: add.ink }
+        Rectangle { anchors.centerIn: parent; width: 2; height: 12; color: add.ink }
+      }
+      Text {
+        id: caption
+        anchors { centerIn: parent; horizontalCenterOffset: 12.5 }
+        text: "Add module"
+        color: add.ink
+        font.family: Shell.Theme.fontFamily; font.pixelSize: 15; font.weight: Font.Medium
+      }
+    }
+  ]
 }

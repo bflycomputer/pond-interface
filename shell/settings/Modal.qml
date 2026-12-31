@@ -16,6 +16,7 @@ Rectangle {
   property alias overlay: overlays.data
   property alias scrollItem: body
   property real contentHeight: 0
+  property real footerHeight: 0
   property real availableHeight: 900
   property bool roundedContent: false
   property bool showOutline: true
@@ -25,7 +26,7 @@ Rectangle {
   implicitWidth: 580
   // Accordion heights already animate. Follow them directly so the shell and
   // hit targets stay in step instead of starting another animation each frame.
-  implicitHeight: Math.min(contentHeight + bodyTop, availableHeight)
+  implicitHeight: Math.min(contentHeight + bodyTop + footerHeight, availableHeight)
   radius: 32
   color: fill ? "transparent" : Shell.Theme.colors.modalSurface
   readonly property Region blurRegion: Region {
@@ -52,7 +53,7 @@ Rectangle {
     objectName: "settingsModalScroll"
     x: 0; y: root.bodyTop
     width: parent.width
-    height: Math.max(0, parent.height - y)
+    height: Math.max(0, parent.height - y - root.footerHeight)
     contentHeight: root.contentHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
