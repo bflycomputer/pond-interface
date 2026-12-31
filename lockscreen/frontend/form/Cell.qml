@@ -39,9 +39,10 @@ Item {
         border.width: 0
     }
 
-    // Preloads in the background; a load still running when shown finishes at once.
+    // Preloads once the lock is up, so it never delays it; a load still running when shown finishes at once.
     Loader {
         anchors.centerIn: parent
+        active: visible || root.Window.active
         asynchronous: !visible
         visible: root.isShapeMode()
         sourceComponent: VectorImage {
@@ -55,6 +56,7 @@ Item {
 
     Loader {
         anchors.centerIn: parent
+        active: visible || root.Window.active
         asynchronous: !visible
         visible: root.visual.mode === "caretEnter"
         sourceComponent: VectorImage {

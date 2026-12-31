@@ -46,7 +46,7 @@ Item {
         VectorImage {
             anchors.centerIn: parent
             width: 24; height: 24
-            source: Qt.resolvedUrl("assets/user-chevron.svg")
+            source: visible ? Qt.resolvedUrl("assets/user-chevron.svg") : ""
             rotation: arrow.direction > 0 ? -90 : 90
             opacity: arrow.hovered ? 1 : 0.7
             preferredRendererType: VectorImage.CurveRenderer
@@ -100,7 +100,7 @@ Item {
             preferredRendererType: VectorImage.CurveRenderer
             x: selectedName.implicitWidth + 2; y: 2
             width: 24; height: 24
-            source: Qt.resolvedUrl("assets/compositor-chevron.svg")
+            source: visible ? Qt.resolvedUrl("assets/compositor-chevron.svg") : ""
         }
         Column {
             id: alternatives

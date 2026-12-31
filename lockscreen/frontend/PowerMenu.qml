@@ -33,7 +33,7 @@ Item {
         VectorImage {
             objectName: action.objectName + "Icon"
             anchors.fill: parent
-            source: Qt.resolvedUrl("assets/" + action.iconName + (action.hovered ? "-hover" : "") + ".svg")
+            source: visible || Window.active ? Qt.resolvedUrl("assets/" + action.iconName + (action.hovered ? "-hover" : "") + ".svg") : ""
             preferredRendererType: VectorImage.CurveRenderer
         }
         Text {

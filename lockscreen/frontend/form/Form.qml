@@ -120,7 +120,7 @@ Item {
                 preferredRendererType: VectorImage.CurveRenderer
                 anchors.centerIn: parent
                 width: 22; height: 22
-                source: Qt.resolvedUrl("../assets/enter-glyph.svg")
+                source: visible || root.Window.active ? Qt.resolvedUrl("../assets/enter-glyph.svg") : ""
             }
             MouseArea {
                 anchors.fill: parent
@@ -129,12 +129,17 @@ Item {
                 onClicked: root.submitRequested()
             }
         }
-        RevealOutline {
-            objectName: "revealOutline"
-            boxes: root.outlineBoxes(root.characterRevision)
-            pixelScale: root.pixelScale * root.revealScale
-            originX: revealed.x * root.pixelScale
-            originY: revealed.y * root.pixelScale
+        // Builds 256 rectangles, so wait until the lock is up.
+        Loader {
+            active: visible || root.Window.active
+            asynchronous: !visible
+            sourceComponent: RevealOutline {
+                objectName: "revealOutline"
+                boxes: root.outlineBoxes(root.characterRevision)
+                pixelScale: root.pixelScale * root.revealScale
+                originX: revealed.x * root.pixelScale
+                originY: revealed.y * root.pixelScale
+            }
         }
     }
 }

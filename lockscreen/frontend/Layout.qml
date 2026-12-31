@@ -220,7 +220,7 @@ Item {
                 y: 10
                 width: 24
                 height: 24
-                source: Qt.resolvedUrl("assets/wifi.svg")
+                source: visible ? Qt.resolvedUrl("assets/wifi.svg") : ""
                 preferredRendererType: VectorImage.CurveRenderer
                 visible: root.wifiConnected
             }
