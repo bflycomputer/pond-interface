@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run session actions, using Pond's confirmed session lock before suspend."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,8 @@ def run(action):
         if result.returncode == 0:
             return
     path = installed if installed.is_dir() else local
-    subprocess.run(['qs', '-d', '-p', str(path)], check=True)
+    env = os.environ | {'bo_reuse': '0', 'MALLOC_CONF': 'thp:never,narenas:1,dirty_decay_ms:300,muzzy_decay_ms:0'}
+    subprocess.run(['qs', '-d', '-p', str(path)], env=env, check=True)
     if action == 'lock':
         return
     for _ in range(30):

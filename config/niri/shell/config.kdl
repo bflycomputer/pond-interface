@@ -9,7 +9,7 @@ binds {
     Mod+Space                           repeat=false hotkey-overlay-title="Open Launcher" { spawn "/usr/bin/vicinae" "toggle"; }
     Mod+V                               repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "/usr/bin/vicinae" "vicinae://launch/clipboard/history?toggle=true"; }
     Mod+K                               hotkey-overlay-title="Switch Keyboard Language" { switch-layout "next"; }
-    Mod+L                               hotkey-overlay-title="Lock Screen" { spawn-sh "timeout 2 socat -u UNIX-CONNECT:$XDG_RUNTIME_DIR/pond-lock-$WAYLAND_DISPLAY.sock /dev/null || /usr/bin/qs -p /usr/share/pond-interface/lockscreen ipc call lockscreen lock || /usr/bin/qs -d -p /usr/share/pond-interface/lockscreen"; }
+    Mod+L                               hotkey-overlay-title="Lock Screen" { spawn-sh "timeout 2 socat -u UNIX-CONNECT:$XDG_RUNTIME_DIR/pond-lock-$WAYLAND_DISPLAY.sock /dev/null || /usr/bin/qs -p /usr/share/pond-interface/lockscreen ipc call lockscreen lock || bo_reuse=0 MALLOC_CONF=thp:never,narenas:1,dirty_decay_ms:300,muzzy_decay_ms:0 /usr/bin/qs -d -p /usr/share/pond-interface/lockscreen"; }
     Mod+B                               repeat=false hotkey-overlay-title="Expand/Collapse Sidebar" { spawn "qs" "-c" "pond-shell" "ipc" "call" "sidebar" "toggle"; }
     Mod+Comma                           repeat=false hotkey-overlay-title="Toggle Settings" { spawn "qs" "-c" "pond-shell" "ipc" "call" "settings" "toggle"; }
 
