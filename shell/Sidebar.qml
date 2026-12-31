@@ -20,7 +20,9 @@ PanelWindow {
   signal toggleRequested
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
       Theme.sidebarCardCollapsedWidth, Theme.collapseWidth(collapseProgress))
-  readonly property real notificationCardCenterY: mainStack.y + notificationCard.y + 24
+  readonly property real notificationCardCenterY: mainStack.y + notificationCard.y - scroll.contentY + 24
+  readonly property bool notificationPreviewFits: notificationCardCenterY >= 24
+      && notificationCardCenterY - 24 + notificationCard.previewHeight + Theme.sidebarCardGap <= bottomStack.y
   readonly property bool fullscreenCovered: controls.fullscreenCovered
 
   readonly property real panelX: Theme.sidebarOuterMargin + cardWidth + Theme.sidebarCardGap
@@ -101,8 +103,15 @@ PanelWindow {
   Region {
     id: cardBlur
     regions: [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
-      notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion,
+      notificationCard.blurRegion, installsCard.blurRegion, belowCards, controls.blurRegion,
       wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion]
+  }
+  Region {
+    id: belowCards
+    y: Math.ceil(scroll.height)
+    width: root.width
+    height: root.height - y
+    intersection: Intersection.Subtract
   }
   // Keep compositor resizes out of the card animation; only the input area shrinks.
   implicitWidth: Math.ceil(Math.max(Theme.sidebarOuterMargin + Theme.sidebarCardExpandedWidth + Theme.sidebarFadeWidth,
@@ -139,56 +148,73 @@ PanelWindow {
       ? Theme.sidebarCardExpandedWidth : Theme.sidebarCardCollapsedWidth)
   Behavior on collapseProgress { Motion {} }
 
-  Column {
-    id: mainStack
-    x: Theme.sidebarOuterMargin
-    y: Theme.sidebarOuterMargin
-    spacing: Theme.sidebarCardGap
+  Flickable {
+    id: scroll
+    width: parent.width
+    height: root.height - Theme.sidebarOuterMargin - controls.height
+    contentHeight: mainStack.y + mainStack.height + Theme.sidebarCardGap
+    interactive: contentHeight > height
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    acceptedButtons: Qt.NoButton
+    onContentYChanged: cardBlur.changed()
+    ScrollWheel { view: scroll }
 
-    Calendar.Clock {
-      id: timeCard
-      width: root.cardWidth
-      collapseProgress: root.collapseProgress
-      onClicked: root.togglePopup("calendar")
-      onBatteryClicked: root.togglePopup("battery")
+    function reveal(item) {
+      const y = item.mapToItem(contentItem, 0, 0).y;
+      contentY = Math.round(Math.min(y - mainStack.y,
+          Math.max(contentY, y + item.height + Theme.sidebarCardGap - height)));
     }
 
-    Minimap.Map {
-      id: workspacesCard
-      screen: root.screen
-      collapseProgress: root.collapseProgress
-      maximumHeight: Math.max(64,
-          bottomStack.y - Theme.sidebarCardGap - mainStack.y
-          - timeCard.height - mediaCard.height - notificationCard.height - installsCard.height
-          - (keyboardFeedback.visible ? keyboardFeedback.height + Theme.sidebarCardGap : 0)
-          - Theme.sidebarCardGap * (2 + (mediaCard.visible ? 1 : 0) + (installsCard.visible ? 1 : 0)))
-      onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
-      onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
-      onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
-    }
+    Column {
+      id: mainStack
+      x: Theme.sidebarOuterMargin
+      y: Theme.sidebarOuterMargin
+      spacing: Theme.sidebarCardGap
 
-    Media.Player {
-      id: mediaCard
-      collapseProgress: root.collapseProgress
-    }
+      Calendar.Clock {
+        id: timeCard
+        width: root.cardWidth
+        collapseProgress: root.collapseProgress
+        onClicked: root.togglePopup("calendar")
+        onBatteryClicked: root.togglePopup("battery")
+      }
 
-    Notifications.SidebarCard {
-      id: notificationCard
-      width: root.cardWidth
-      collapseProgress: root.collapseProgress
-      onPanelRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
-    }
+      Minimap.Map {
+        id: workspacesCard
+        screen: root.screen
+        collapseProgress: root.collapseProgress
+        onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
+        onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
+        onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
+        onRevealRequested: row => scroll.reveal(row)
+      }
 
-    Installs.SidebarCard {
-      id: installsCard
-      width: root.cardWidth
-      collapseProgress: root.collapseProgress
-    }
-    KeyboardFeedback {
-      id: keyboardFeedback
-      screen: root.screen
-      collapseProgress: root.collapseProgress
-      expandedTopMargin: mainStack.y + keyboardFeedback.y
+      Media.Player {
+        id: mediaCard
+        collapseProgress: root.collapseProgress
+      }
+
+      Notifications.SidebarCard {
+        id: notificationCard
+        width: root.cardWidth
+        collapseProgress: root.collapseProgress
+        previewFits: root.notificationPreviewFits
+        onPanelRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
+      }
+
+      Installs.SidebarCard {
+        id: installsCard
+        width: root.cardWidth
+        collapseProgress: root.collapseProgress
+      }
+      KeyboardFeedback {
+        id: keyboardFeedback
+        screen: root.screen
+        collapseProgress: root.collapseProgress
+        expandedTopMargin: Math.min(mainStack.y + keyboardFeedback.y - scroll.contentY,
+            scroll.height - Theme.sidebarCardGap - height)
+      }
     }
   }
 

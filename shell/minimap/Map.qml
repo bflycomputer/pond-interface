@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import "." as Minimap
@@ -14,11 +13,11 @@ Shell.Card {
   property real collapseProgress: 0
   readonly property real widthProgress: Shell.Theme.collapseWidth(collapseProgress)
   readonly property real heightProgress: Shell.Theme.collapseHeight(collapseProgress)
-  property real maximumHeight: 10000
   readonly property alias dragSession: dragSession
   signal focusRequested(var workspaceId)
   signal windowRequested(var windowId)
   signal addRequested(var workspaceId)
+  signal revealRequested(Item row)
 
   readonly property real expandedOpacity:
       collapseProgress < 0.56 ? 1 : 0
@@ -34,9 +33,6 @@ Shell.Card {
   readonly property real expandedNaturalHeight: sections.height
   readonly property real collapsedNaturalHeight: collapsedColumn.children.reduce(
       (height, row) => height + (row.targetHeight ?? 0), 0)
-  readonly property real naturalHeight: Shell.Theme.lerp(
-      expandedNaturalHeight, collapsedNaturalHeight,
-      Shell.Theme.collapseHeight(collapseProgress))
   readonly property bool workspaceNumbersRevealed: expandedLayer.enabled
       && (expandedComponentHover.hovered
           || (dragSession.active && (!dragSession.windowDrag || Shell.Theme.translucent)))
@@ -132,7 +128,8 @@ Shell.Card {
   }
   width: Shell.Theme.lerp(Shell.Theme.sidebarCardExpandedWidth,
       Shell.Theme.sidebarCardCollapsedWidth, widthProgress)
-  height: Math.min(maximumHeight, naturalHeight)
+  height: Shell.Theme.lerp(expandedNaturalHeight, collapsedNaturalHeight,
+      Shell.Theme.collapseHeight(collapseProgress))
   radius: Shell.Theme.translucent
       ? Shell.Theme.lerp(12, Shell.Theme.sidebarCardRadius, widthProgress)
       : Shell.Theme.sidebarCardRadius
@@ -702,37 +699,16 @@ Shell.Card {
     }
   }
 
-  Flickable {
+  Item {
     id: collapsedLayer
     width: Shell.Theme.sidebarCardCollapsedWidth
-    height: root.height
-    contentHeight: collapsedColumn.height
-    boundsBehavior: Flickable.StopAtBounds
-    interactive: root.maximumHeight < root.naturalHeight
+    height: collapsedColumn.height
     opacity: root.collapsedOpacity
     visible: opacity > 0.001
     enabled: root.collapseProgress >= 0.56
-    onHeightChanged: reveal()
-    onInteractiveChanged: reveal()
     function reveal() {
       const row = collapsedColumn.children.find(row => row.active && row.matchesOutput);
-      if (interactive && row)
-        contentY = Math.round(Math.min(row.y, Math.max(contentY, row.y + row.height - height)));
-    }
-    Shell.ScrollWheel { view: collapsedLayer }
-    layer.enabled: interactive
-    layer.smooth: true
-    layer.effect: MultiEffect {
-      autoPaddingEnabled: false
-      maskEnabled: true
-      maskThresholdMin: 0.5
-      maskSpreadAtMin: 1.0
-      maskSource: ShaderEffectSource {
-        sourceItem: Item {
-          width: collapsedLayer.width; height: collapsedLayer.height
-          Rectangle { anchors.fill: parent; anchors.margins: 1; radius: root.radius - 1; antialiasing: true }
-        }
-      }
+      if (enabled && row) root.revealRequested(row);
     }
 
     Column {

@@ -17,7 +17,7 @@ PanelWindow {
       || Notifications.State.transientOutputName === outputName
   readonly property bool requested: outputMatches
       && Notifications.State.transientVisible
-      && bar.collapseProgress > 0.42
+      && (bar.collapseProgress > 0.42 || !bar.notificationPreviewFits)
   property real reveal: requested ? 1 : 0
   property var displayedNotification: ({})
   readonly property real cardHeight: toastCard.implicitHeight
