@@ -17,8 +17,6 @@ Shell.Card {
   readonly property int periodInset: hour24 ? 13 : 0
   readonly property int dateInset: periodInset + (options.date ? 0 : 46)
   readonly property bool low: Battery.State.low
-  readonly property color batteryColor: Battery.State.charging ? "#CBE25B"
-      : low ? Battery.State.lowColor : Shell.Theme.sidebarForeground
   Accessible.role: Accessible.Button
   Accessible.name: "Open calendar"
   Accessible.onPressAction: clicked()
@@ -147,63 +145,11 @@ Shell.Card {
       }
     }
 
-    Rectangle {
-      x: 4
+    Battery.Bar {
       y: 54
-      width: 148
-      height: batteryArea.height
-      topLeftRadius: 2
-      topRightRadius: 2
-      bottomLeftRadius: 8
-      bottomRightRadius: 8
-      color: root.low ? Qt.alpha(Battery.State.lowColor, 0.08) : Qt.rgba(1, 1, 1, 0.08)
-      visible: batteryArea.containsMouse
-    }
-
-    Rectangle {
-      x: 12
-      y: 61
-      width: 132
-      height: 2
-      radius: 1
+      height: root.low ? 57 : 17
       visible: root.battery
-      color: root.low ? Battery.State.lowColor : Shell.Theme.sidebarForeground
-      opacity: 0.2
-    }
-
-    Rectangle {
-      id: batteryFill
-      x: 12
-      y: 61
-      width: 132 * Battery.State.percentage / 100
-      height: 2
-      radius: 1
-      visible: root.battery
-      color: root.batteryColor
-      opacity: root.low || Battery.State.charging || batteryArea.containsMouse ? 1 : 0.7
-    }
-
-    Rectangle {
-      x: Math.max(12, Math.min(144 - width, batteryFill.x + batteryFill.width - width))
-      y: 56
-      width: badgeText.implicitWidth + 8
-      height: 13
-      radius: height / 2
-      color: root.batteryColor
-      visible: batteryArea.containsMouse
-
-      FontMetrics { id: badgeMetrics; font: badgeText.font }
-
-      Text {
-        id: badgeText
-        x: 4
-        y: (parent.height - badgeMetrics.capitalHeight) / 2 + badgeMetrics.capitalHeight - baselineOffset
-        text: Battery.State.level + "%"
-        color: "#1D1D1D"
-        font.family: Shell.Theme.fontFamily
-        font.styleName: "Bold"
-        font.pixelSize: 11
-      }
+      onClicked: root.batteryClicked()
     }
 
     Rectangle {
@@ -227,22 +173,6 @@ Shell.Card {
         font.weight: Font.Medium
         font.pixelSize: 13
       }
-    }
-
-    MouseArea {
-      id: batteryArea
-      x: 4
-      y: 54
-      width: 148
-      height: root.low ? 57 : 17
-      visible: root.battery
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.batteryClicked()
-      Accessible.role: Accessible.Button
-      Accessible.name: "Open battery"
-      Accessible.description: Battery.State.description
-      Accessible.onPressAction: root.batteryClicked()
     }
   }
 
@@ -350,32 +280,11 @@ Shell.Card {
       color: collapsedContent.dividerColor
     }
 
-    Rectangle {
+    Battery.Compact {
       x: 8
       y: 115 - root.dateInset
-      width: 32
-      height: 32
-      radius: 8
       visible: root.battery
-      color: root.low ? Qt.alpha(Battery.State.lowColor, 0.1) : "transparent"
-
-      Battery.Indicator {
-        x: 8
-        y: 8
-        percentage: Battery.State.percentage
-        charging: Battery.State.charging
-        color: root.low || Battery.State.charging ? root.batteryColor : Shell.Theme.colors.text
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.batteryClicked()
-        Accessible.role: Accessible.Button
-        Accessible.name: "Open battery"
-        Accessible.description: Battery.State.description
-        Accessible.onPressAction: root.batteryClicked()
-      }
+      onClicked: root.batteryClicked()
     }
   }
 }

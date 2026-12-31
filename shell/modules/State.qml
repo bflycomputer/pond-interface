@@ -16,6 +16,7 @@ Singleton {
   property string editing: "time"
   readonly property var builtInTitles: ({media: "Music player", notifications: "Notifications"})
   readonly property var order: installed ? chosen ?? ["time", "minimap", "media", "notifications"] : []
+  readonly property bool showsBattery: !installed || order.some(key => optionsFor(key).battery)
 
   function title(key) {
     return builtInTitles[key] ?? installed[key]?.title ?? key;

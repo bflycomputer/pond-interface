@@ -16,6 +16,7 @@ Singleton {
   readonly property bool low: present && !charging && level <= 10
   readonly property color lowColor: level <= 3 ? "#FD6164" : level <= 5 ? "#FF9F67" : "#FFDC67"
   readonly property color lowSurface: level <= 3 ? "#3E2222" : level <= 5 ? "#342A24" : "#343024"
+  function ink(normal) { return charging ? "#CBE25B" : low ? lowColor : normal; }
   readonly property int alertLevel: !low ? 0 : level <= 3 ? 3 : level <= 5 ? 5 : 10
   property int alert: 0
   property int alerted: 0

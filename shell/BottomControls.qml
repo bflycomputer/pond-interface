@@ -2,16 +2,20 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "audio" as Audio
+import "battery" as Battery
+import "modules" as Modules
 import "wifi" as Wifi
 
 Card {
   id: root
   property real collapseProgress: 0
   signal collapseClicked
+  signal batteryClicked
+  readonly property bool battery: Battery.State.present && !Modules.State.showsBattery
   readonly property real widthProgress: Theme.collapseWidth(collapseProgress)
   readonly property real heightProgress: Theme.collapseHeight(collapseProgress)
   width: Theme.lerp(156, 48, widthProgress)
-  height: Theme.lerp(openExpandedHeight, 168, heightProgress)
+  height: Theme.lerp(openExpandedHeight, battery ? 210 : 168, heightProgress)
   contentClipped: false
   radius: Theme.translucent ? Theme.lerp(12, 16, heightProgress) : Theme.sidebarCardRadius
 
@@ -58,7 +62,7 @@ Card {
       && collapseProgress <= 0.001
       && (soundHovered || keyboardVolumeVisible)
   readonly property int openExpandedHeight:
-      hoverHeightRetained ? 80 : 48
+      hoverHeightRetained ? 80 : battery ? 66 : 48
 
   onWifiButtonHoveredChanged: {
     if (wifiButtonHovered) {
@@ -100,6 +104,21 @@ Card {
     }
   }
 
+  Battery.Bar {
+    y: 5
+    width: root.width; clip: true
+    visible: root.battery && !root.hoverHeightRetained && !root.collapsed
+    topCorners: 8
+    bottomCorners: 2
+    onClicked: root.batteryClicked()
+  }
+  Battery.Compact {
+    x: 8; y: 8
+    visible: root.battery && root.collapsed
+    onClicked: root.batteryClicked()
+    Rectangle { x: 8; y: 36; width: 16; height: 1; color: Theme.sidebarDivider }
+  }
+
   Slider {
     id: compactSoundSlider
     z: 2
@@ -127,7 +146,7 @@ Card {
       readonly property real cardX: root.besideSidebar ? Theme.sidebarOuterMargin + root.width + 4
           : Math.round((screen.width + Theme.sidebarOuterMargin
               + Theme.sidebarCardCollapsedWidth - Theme.sidebarCardExpandedWidth) / 2)
-      readonly property real cardBottom: root.besideSidebar ? Math.round(Theme.sidebarOuterMargin + root.height - 46 - 36) : 40
+      readonly property real cardBottom: root.besideSidebar ? Theme.sidebarOuterMargin + 86 : 40
       screen: root.QsWindow.window ? root.QsWindow.window.screen : null
       color: "transparent"
       BackgroundEffect.blurRegion: Theme.translucent ? volumeCard.blurRegion : null
@@ -275,7 +294,7 @@ Card {
       readonly property int slot: vertical ? index - 4 : index
       readonly property var modelData: root.icons[slot]
       opacity: !vertical && slot === 3 ? 1
-          : vertical ? (root.collapsed ? Theme.clamp01((y + 8) / 12) : 0)
+          : vertical ? (root.collapsed ? Theme.clamp01((y + (root.battery ? -34 : 8)) / 12) : 0)
           : Theme.clamp01((x + 8) / 12)
       visible: opacity > 0.001
       x: vertical ? 4 : [4, 42, 78, 114][slot] - 110 * root.widthProgress

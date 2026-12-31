@@ -15,7 +15,7 @@ PanelWindow {
   required property bool expanded
   property string popup: ""
   property Item popupCard
-  readonly property real popupY: cardTop(popupCard)
+  readonly property real popupY: popupCard === controls ? bottomStack.y + controls.y : cardTop(popupCard)
   property real collapseProgress: expanded ? 0 : 1
   signal toggleRequested
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
@@ -290,6 +290,7 @@ PanelWindow {
       onSoundClicked: root.togglePanel("audio")
       onSettingsClicked: Settings.State.toggle(root.screen.name)
       onCollapseClicked: root.toggleRequested()
+      onBatteryClicked: root.togglePopup("battery", controls)
     }
   }
 }
