@@ -15,22 +15,29 @@ PanelWindow {
   required property bool expanded
   property string popup: ""
   property Item popupCard
-  readonly property real popupY: mainStack.y + (popupCard?.y ?? 0) - scroll.contentY
+  readonly property real popupY: cardTop(popupCard)
   property real collapseProgress: expanded ? 0 : 1
   signal toggleRequested
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
       Theme.sidebarCardCollapsedWidth, Theme.collapseWidth(collapseProgress))
   property var modules: ({})
-  readonly property real notificationCardCenterY: mainStack.y + (modules.notifications?.y ?? 0) - scroll.contentY + 24
+  readonly property real notificationCardCenterY: cardTop(modules.notifications) + 24
+  readonly property alias cardsBottom: scroll.height
   readonly property bool notificationPreviewFits: notificationCardCenterY >= 24
       && notificationCardCenterY - 24 + modules.notifications?.item.previewHeight + Theme.sidebarCardGap <= bottomStack.y
   readonly property bool fullscreenCovered: controls.fullscreenCovered
+  readonly property bool customizing: Settings.State.opened && Settings.State.page === "customization"
+      && Settings.State.outputName === screen.name
 
   readonly property real panelX: Theme.sidebarOuterMargin + cardWidth + Theme.sidebarCardGap
   readonly property bool panelOpen: wifiPanel.opened || audioPanel.opened || bluetoothPanel.opened
   readonly property var activePanel: wifiPanel.opened ? wifiPanel : audioPanel.opened ? audioPanel : bluetoothPanel.opened ? bluetoothPanel : null
   property string pendingPanel: ""
   readonly property var panels: ({wifi: wifiPanel, audio: audioPanel, bluetooth: bluetoothPanel})
+
+  function cardTop(card) {
+    return mainStack.y + (card?.y ?? 0) - scroll.contentY;
+  }
 
   function dismissPanels() {
     panelSwitchDelay.stop();
@@ -172,6 +179,10 @@ PanelWindow {
       x: Theme.sidebarOuterMargin
       y: Theme.sidebarOuterMargin
       spacing: Theme.sidebarCardGap
+      move: Transition {
+        enabled: root.customizing
+        NumberAnimation { property: "y"; duration: 180; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1] } }
+      }
 
       Repeater {
         model: ScriptModel { values: Modules.State.order }
@@ -271,6 +282,7 @@ PanelWindow {
     BottomControls {
       id: controls
       collapseProgress: root.collapseProgress
+      opacity: root.customizing ? 0.58 : 1
       wifiOpen: wifiPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name

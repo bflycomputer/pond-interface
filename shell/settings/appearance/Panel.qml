@@ -70,6 +70,13 @@ Settings.Modal {
     id: fields
     x: 30; y: 320; width: root.width - 60; spacing: 8
     Accordion {
+      objectName: "sidebarSection"
+      width: parent.width; title: "Customize sidebar"
+      icon: "edit"
+      navigation: true
+      onToggled: Settings.State.openPage("customization")
+    }
+    Accordion {
       objectName: "wallpaperSection"
       width: parent.width; title: "Wallpaper"
       summary: Appearance.State.wallpaperMode === "dynamic" ? "Dynamic" : "Custom"

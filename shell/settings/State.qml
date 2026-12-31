@@ -21,7 +21,7 @@ Singleton {
     "lock", "suspend", "reboot", "shutdown"
   ]
   readonly property var pages: [
-    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "security", "fingerprints", "enroll", "lock", "keyboard", "time", "timezone", "updates"
+    "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "security", "fingerprints", "enroll", "lock", "keyboard", "time", "timezone", "updates", "customization"
   ]
   signal toast(string text)
 

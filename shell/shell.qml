@@ -94,14 +94,19 @@ ShellRoot {
         dimmed: Theme.translucent
         imageSource: Appearance.State.wallpaperUrl
       }
-      Settings.Window { menuScreen: modelData }
+      Settings.Window {
+        menuScreen: modelData
+        bar: sidebars.instances.find(scope => scope.modelData === modelData)?.bar ?? null
+      }
     }
   }
 
   Variants {
+    id: sidebars
     model: Quickshell.screens.filter(screen => Displays.hasSidebar(screen.name))
     delegate: Scope {
       required property var modelData
+      property alias bar: sidebar
       Sidebar {
         id: sidebar
         screen: modelData

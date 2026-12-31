@@ -4,11 +4,13 @@ import QtQuick
 import "." as Settings
 import ".." as Shell
 import "appearance" as Appearance
+import "customization" as Customization
 import "display" as Display
 import "information" as Information
 import "manual" as Manual
 import "system" as System
 import "../battery" as Battery
+import "../modules" as Modules
 import "../updates" as Updates
 import Quickshell
 import Quickshell.Wayland
@@ -17,6 +19,9 @@ PanelWindow {
   id: root
 
   required property var menuScreen
+  property var bar: null
+  readonly property bool customizing: displayedPage === "customization" && Settings.State.page !== ""
+  readonly property real barWidth: customizing && bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
 
   property bool presented: false
   property int revealStep: -1
@@ -134,9 +139,9 @@ PanelWindow {
   }
 
   Rectangle {
-    anchors.fill: parent
-    color: Settings.Style.overlay
-    opacity: root.targetOpen ? Settings.Style.overlayOpacity : 0
+    anchors { fill: parent; leftMargin: root.barWidth }
+    color: root.customizing ? "black" : Settings.Style.overlay
+    opacity: !root.targetOpen ? 0 : root.customizing ? 0.5 : Settings.Style.overlayOpacity
 
     Behavior on opacity {
       NumberAnimation {
@@ -259,12 +264,13 @@ PanelWindow {
   Loader {
     id: modal
     z: 3
-    anchors.centerIn: parent
+    anchors { centerIn: parent; horizontalCenterOffset: root.barWidth / 2 }
     active: root.presented && (root.modalOpen || opacity > 0)
     sourceComponent: ({
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,
       system: systemPage, mouse: mousePage, keybinds: keybindsPage, password: passwordPage, security: securityPage, fingerprints: fingerprintsPage, enroll: enrollPage,
-      lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage, updates: updatesPage
+      lock: lockPage, keyboard: keyboardPage, time: timePage, timezone: timezonePage, updates: updatesPage,
+      customization: customizationPage
     })[root.displayedPage] || appearancePage
     enabled: root.modalOpen
     opacity: root.modalOpen ? 1 : 0
@@ -304,6 +310,26 @@ PanelWindow {
     Connections {
       target: Settings.State
       function onToast(text) { toastLabel.text = text; toastTimer.restart(); }
+    }
+  }
+  Repeater {
+    model: ScriptModel { values: root.modalOpen && root.customizing && root.bar ? Modules.State.order : [] }
+    Customization.Number {
+      required property string modelData
+      required property int index
+      readonly property var card: root.bar.modules[modelData]
+      z: 2
+      x: root.barWidth + 8
+      y: root.bar.cardTop(card) + Math.min((card?.height ?? 0) / 2 - 15, 18)
+      visible: card?.height > 0 && y >= 0 && y + height <= root.bar.cardsBottom
+      number: index + 1
+    }
+  }
+  Component {
+    id: customizationPage
+    Customization.Panel {
+      availableHeight: Math.max(200, root.height - 70)
+      scale: Math.min(1, (root.width - root.barWidth - 60) / implicitWidth)
     }
   }
   Component {

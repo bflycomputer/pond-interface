@@ -9,6 +9,7 @@ Rectangle {
   id: root
   default property alias content: body.contentItem.data
   property string title
+  property real titleX: 30
   property real bodyTop: 82
   property real titleOpacity: 1
   property string closeLabel: "Back to settings"
@@ -38,7 +39,7 @@ Rectangle {
   // Stop dialog clicks from reaching the outside-dismiss area.
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton }
   Text {
-    x: 30; y: 20
+    x: root.titleX; y: 20
     text: root.title
     opacity: root.titleOpacity
     color: Shell.Theme.colors.text

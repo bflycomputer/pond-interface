@@ -12,8 +12,20 @@ Singleton {
   property var found: []
   property var installed: null
   property var chosen: null
+  readonly property var builtInTitles: ({minimap: "Minimap", media: "Music player", notifications: "Notifications"})
   readonly property var order: installed ? chosen ?? ["time", "minimap", "media", "notifications"] : []
 
+  function title(key) {
+    return builtInTitles[key] ?? installed[key]?.title ?? key;
+  }
+  function move(from, to) {
+    const next = order.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    chosen = next;
+  }
+  function save() {
+    sidebarFile.setText(JSON.stringify({modules: chosen}, null, 2) + "\n");
+  }
   function look() {
     // A list of a folder that doesn't exist shows the working directory instead.
     const lists = folderLists.instances.filter(list => String(list.folder) === list.wanted);

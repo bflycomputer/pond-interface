@@ -6,6 +6,7 @@ Rectangle {
   default property alias content: body.data
   property string title
   property string summary
+  property string icon: "chevron"
   property bool navigation: false
   property bool expanded: false
   property real expandedHeight: 100
@@ -41,10 +42,10 @@ Rectangle {
   }
   Image {
     x: parent.width - 36; y: 17; width: 16; height: 16
-    source: Qt.resolvedUrl("../../assets/appearance/chevron.svg")
+    source: Qt.resolvedUrl(`../../assets/appearance/${root.icon}.svg`)
     objectName: "settingsRowChevron"
     visible: root.enabled
-    rotation: root.navigation ? -90 : root.expanded ? 180 : 0
+    rotation: root.icon !== "chevron" ? 0 : root.navigation ? -90 : root.expanded ? 180 : 0
     Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
   }
   MouseArea {
