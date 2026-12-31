@@ -14,6 +14,8 @@ PanelWindow {
   id: root
   required property bool expanded
   property string popup: ""
+  property Item popupCard
+  readonly property real popupY: mainStack.y + (popupCard?.y ?? 0) - scroll.contentY
   property real collapseProgress: expanded ? 0 : 1
   signal toggleRequested
   readonly property real cardWidth: Theme.lerp(Theme.sidebarCardExpandedWidth,
@@ -52,10 +54,11 @@ PanelWindow {
     } else panel.open();
   }
 
-  function togglePopup(name) {
+  function togglePopup(name, card) {
     dismissPanels();
     Notifications.State.closePanel();
-    popup = popup === name ? "" : name;
+    popup = popup === name && popupCard === card ? "" : name;
+    popupCard = card;
   }
 
   Timer {
@@ -173,6 +176,7 @@ PanelWindow {
       Repeater {
         model: ScriptModel { values: Modules.State.order }
         Modules.Module {
+          id: module
           required property string modelData
           key: modelData
           width: root.cardWidth
@@ -180,7 +184,7 @@ PanelWindow {
           collapseProgress: root.collapseProgress
           previewFits: root.notificationPreviewFits
           onYChanged: cardBlur.changed()
-          onPopupRequested: name => root.togglePopup(name)
+          onPopupRequested: name => root.togglePopup(name, module)
           onNotificationsRequested: { root.dismissPanels(); Notifications.State.togglePanel(root.screen.name); }
           onRevealRequested: item => { if (!root.expanded) scroll.reveal(item); }
         }

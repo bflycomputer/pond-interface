@@ -39,7 +39,8 @@ PanelWindow {
   Item {
     id: holder
     x: Shell.Theme.sidebarOuterMargin + root.bar.cardWidth + 10
-    y: Shell.Theme.sidebarOuterMargin
+    y: Math.max(Shell.Theme.sidebarOuterMargin,
+        Math.min(root.bar.popupY, root.height - height - Shell.Theme.sidebarOuterMargin))
     width: root.card.width; height: root.card.height
     children: [root.card]
     Keys.onEscapePressed: root.bar.popup = ""
