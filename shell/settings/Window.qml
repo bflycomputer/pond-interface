@@ -137,6 +137,20 @@ PanelWindow {
     }
   }
 
+  LazyLoader {
+    active: root.modalOpen && Settings.State.customizing
+    // niri's rule for this namespace draws the wallpaper here, over any windows.
+    PanelWindow {
+      screen: root.screen
+      color: "transparent"
+      anchors { left: true; right: true; top: true; bottom: true }
+      margins.left: root.barWidth
+      mask: Region {}
+      WlrLayershell.layer: WlrLayer.Top
+      WlrLayershell.namespace: "pond-customization-backdrop"
+      WlrLayershell.exclusionMode: ExclusionMode.Ignore
+    }
+  }
   Rectangle {
     anchors { fill: parent; leftMargin: root.barWidth }
     color: Settings.State.customizing ? "black" : Settings.Style.overlay

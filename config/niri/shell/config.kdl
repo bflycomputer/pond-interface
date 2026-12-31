@@ -59,3 +59,10 @@ layer-rule {
         saturation 1.0
     }
 }
+
+layer-rule {
+    match namespace="^pond-customization-backdrop$"
+    background-effect {
+        xray true
+    }
+}
