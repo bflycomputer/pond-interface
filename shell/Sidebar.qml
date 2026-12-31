@@ -104,7 +104,7 @@ PanelWindow {
   onHeightChanged: cardBlur.changed()
   Region {
     id: cardBlur
-    regions: Object.values(root.modules).map(module => module.item.blurRegion).concat(
+    regions: Object.values(root.modules).map(module => module.item?.blurRegion).filter(Boolean).concat(
       installsCard.blurRegion, belowCards, controls.blurRegion,
       wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion)
   }

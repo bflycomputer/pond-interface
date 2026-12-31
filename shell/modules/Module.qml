@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "." as Modules
 import ".." as Shell
 import "../media" as Media
 import "../minimap" as Minimap
@@ -20,8 +21,9 @@ Loader {
 
   onKeyChanged: {
     const builtIn = {minimap: minimap, media: media, notifications: notifications}[key];
+    const component = Modules.State.installed[key]?.component;
     if (builtIn) sourceComponent = builtIn;
-    else setSource("clocks/time/Time.qml", {collapseProgress: Qt.binding(() => root.collapseProgress)});
+    else if (component) setSource(component, {collapseProgress: Qt.binding(() => root.collapseProgress)});
   }
   Connections {
     target: root.item

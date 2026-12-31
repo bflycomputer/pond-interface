@@ -1,7 +1,82 @@
 pragma Singleton
+import QtCore
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 
 Singleton {
-  property var order: ["time", "minimap", "media", "notifications"]
+  id: root
+  readonly property var folders: [Quickshell.shellDir + "/modules/clocks",
+    StandardPaths.writableLocation(StandardPaths.ConfigLocation).toString().replace("file://", "") + "/pond-interface/modules"]
+  property var found: []
+  property var installed: null
+  readonly property var order: installed ? ["time", "minimap", "media", "notifications"] : []
+
+  function look() {
+    // A list of a folder that doesn't exist shows the working directory instead.
+    const lists = folderLists.instances.filter(list => String(list.folder) === list.wanted);
+    if (folderLists.instances.length < folders.length || lists.some(list => list.status !== FolderListModel.Ready)) return;
+    const next = [].concat(...lists.map(list => Array.from({length: list.count}, (_, index) => list.get(index, "filePath"))));
+    if (installed) {
+      if (String(next) !== String(found)) Quickshell.reload(false);
+      return;
+    }
+    found = next;
+    installed = read();
+  }
+  function read() {
+    const modules = {};
+    for (const {modelData: folder, manifest} of moduleFiles.instances) {
+      if (!manifest.text()) continue;
+      const key = folder.replace(/.*\//, "");
+      try {
+        const module = JSON.parse(manifest.text());
+        if (!module.component) throw new Error("no component");
+        modules[key] = Object.assign(module, {component: encodeURI(`file://${folder}/${module.component}`)});
+      } catch (e) { console.warn(`${folder}/module.json:`, e); }
+    }
+    return modules;
+  }
+
+  Variants {
+    id: folderLists
+    model: root.folders
+    FolderListModel {
+      required property string modelData
+      readonly property string wanted: encodeURI("file://" + modelData)
+      folder: wanted
+      showFiles: false
+      onStatusChanged: root.look()
+      onCountChanged: root.look()
+    }
+  }
+  Variants {
+    id: moduleFiles
+    model: root.found
+    FolderListModel {
+      id: files
+      required property string modelData
+      readonly property FileView manifest: FileView {
+        path: files.modelData + "/module.json"
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: Quickshell.reload(false)
+      }
+      readonly property Instantiator watchers: Instantiator {
+        model: files.count
+        FileView {
+          required property int index
+          path: files.get(index, "filePath")
+          preload: false
+          watchChanges: true
+          onFileChanged: Quickshell.reload(false)
+        }
+      }
+      folder: encodeURI("file://" + modelData)
+      nameFilters: ["*.qml", "*.js", "*.svg"]
+      showDirs: false
+    }
+  }
 }
