@@ -20,7 +20,8 @@ PanelWindow {
 
   required property var menuScreen
   property var bar: null
-  readonly property real barWidth: Settings.State.customizing && bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
+  readonly property real barWidth: bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
+  readonly property real leftInset: Settings.State.customizing ? barWidth : 0
 
   property bool presented: false
   property int revealStep: -1
@@ -138,21 +139,21 @@ PanelWindow {
   }
 
   LazyLoader {
-    active: root.modalOpen && Settings.State.customizing
+    active: root.visible && root.modalOpen && (Settings.State.customizing || Settings.State.page === "wallpaper")
     // niri's rule for this namespace draws the wallpaper here, over any windows.
     PanelWindow {
       screen: root.screen
       color: "transparent"
       anchors { left: true; right: true; top: true; bottom: true }
-      margins.left: root.barWidth
+      margins.left: root.barWidth - Shell.Theme.sidebarOuterMargin
       mask: Region {}
       WlrLayershell.layer: WlrLayer.Top
-      WlrLayershell.namespace: "pond-customization-backdrop"
+      WlrLayershell.namespace: "pond-hide-windows"
       WlrLayershell.exclusionMode: ExclusionMode.Ignore
     }
   }
   Rectangle {
-    anchors { fill: parent; leftMargin: root.barWidth }
+    anchors { fill: parent; leftMargin: root.leftInset }
     color: Settings.State.customizing ? "black" : Settings.Style.overlay
     opacity: !root.targetOpen ? 0 : Settings.State.customizing ? 0.5 : Settings.Style.overlayOpacity
 
@@ -277,7 +278,7 @@ PanelWindow {
   Loader {
     id: modal
     z: 3
-    anchors { centerIn: parent; horizontalCenterOffset: root.barWidth / 2 }
+    anchors { centerIn: parent; horizontalCenterOffset: root.leftInset / 2 }
     active: root.presented && (root.modalOpen || opacity > 0)
     sourceComponent: ({
       wallpaper: wallpaperPage, information: informationPage, manual: manualPage, display: displayPage, arrange: arrangePage,

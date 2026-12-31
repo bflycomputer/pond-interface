@@ -61,7 +61,7 @@ layer-rule {
 }
 
 layer-rule {
-    match namespace="^pond-customization-backdrop$"
+    match namespace="^pond-hide-windows$"
     background-effect {
         xray true
     }
