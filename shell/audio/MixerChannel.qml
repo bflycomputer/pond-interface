@@ -95,6 +95,16 @@ Item {
     }
     onMoved: Audio.State.setAppVolume(root.app, slider.value)
 
+    Item {
+      anchors.fill: parent
+
+      TapHandler {
+        acceptedButtons: Qt.RightButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: Audio.State.setAppVolume(root.app, 1)
+      }
+    }
+
     HoverHandler { cursorShape: Qt.PointingHandCursor }
   }
 
