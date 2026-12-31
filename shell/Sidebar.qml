@@ -282,7 +282,6 @@ PanelWindow {
     BottomControls {
       id: controls
       collapseProgress: root.collapseProgress
-      opacity: root.customizing ? 0.58 : 1
       wifiOpen: wifiPanel.opened
       soundOpen: audioPanel.opened
       settingsOpen: Settings.State.opened && Settings.State.outputName === root.screen.name
