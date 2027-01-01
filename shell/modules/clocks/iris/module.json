@@ -1,0 +1,29 @@
+{
+  "title": "Iris",
+  "description": "A ring of colour that draws the eye.",
+  "section": "Time",
+  "component": "Iris.qml",
+  "options": [
+    {
+      "group": "Clock style", "name": "style", "type": "switch", "title": "Iris", "default": "analog",
+      "items": [{"value": "digital", "label": "Digital"}, {"value": "analog", "label": "Analog"}]
+    },
+    {
+      "group": "Clock style", "name": "format", "type": "switch", "title": "Time format", "default": "", "when": {"style": "digital"},
+      "items": [{"value": "12", "label": "12 Hour"}, {"value": "24", "label": "24 Hour"}]
+    },
+    {
+      "group": "Colour", "name": "color", "type": "tiles", "default": "glacier",
+      "items": [
+        {"value": "glacier", "label": "Glacier", "icon": "glacier.svg"},
+        {"value": "sunset", "label": "Sunset", "icon": "sunset.svg"},
+        {"value": "twilight", "label": "Twilight", "icon": "twilight.svg"}
+      ]
+    },
+    {"group": "Second hand", "name": "secondHand", "type": "toggle", "title": "Show second hand", "default": true},
+    {
+      "group": "Attachments", "name": "attachment", "type": "tiles", "wide": true, "preview": "../Attachment.qml", "default": "none",
+      "items": [{"value": "none", "label": "None", "icon": "../modernist/none.svg"}, {"value": "date", "label": "Compact date"}]
+    }
+  ]
+}

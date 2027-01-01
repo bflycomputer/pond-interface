@@ -22,8 +22,12 @@ Singleton {
     return builtInTitles[key] ?? installed[key]?.title ?? key;
   }
   function summary(key) {
-    const count = installed[key]?.options?.length ?? 0;
+    const values = optionsFor(key);
+    const count = (installed[key]?.options ?? []).filter(option => applies(option, values)).length;
     return count + (count === 1 ? " option" : " options");
+  }
+  function applies(option, values) {
+    return Object.entries(option.when ?? {}).every(([name, wanted]) => [].concat(wanted).includes(values[name]));
   }
   function optionsFor(key) {
     const values = {};

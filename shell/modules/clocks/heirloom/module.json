@@ -1,0 +1,27 @@
+{
+  "title": "Heirloom",
+  "description": "All the charm of a mantel clock.",
+  "section": "Time",
+  "component": "Heirloom.qml",
+  "options": [
+    {
+      "group": "Clock style", "name": "style", "type": "tiles", "default": "bird",
+      "items": [{"value": "bird", "label": "Bird", "icon": "bird.svg"}, {"value": "rabbit", "label": "Rabbit", "icon": "rabbit.svg"}]
+    },
+    {
+      "group": "Clock style", "name": "format", "type": "switch", "title": "Time format", "default": "",
+      "items": [{"value": "12", "label": "12 Hour"}, {"value": "24", "label": "24 Hour"}]
+    },
+    {
+      "group": "Colour", "name": "color", "type": "tiles", "default": "gold",
+      "items": [
+        {"value": "gold", "label": "Gold", "colors": ["#d3aa49", "#4e361d"]},
+        {"value": "damson", "label": "Damson", "colors": ["#eac6bd", "#37121a"]},
+        {"value": "fennel", "label": "Golden Fennel", "colors": ["#d4cc70", "#35351e"]},
+        {"value": "iris", "label": "Iris", "colors": ["#453879", "#dbcbeb"]},
+        {"value": "bramble", "label": "Bramble", "colors": ["#511428", "#da9d9f"]}
+      ]
+    },
+    {"group": "Battery", "name": "battery", "type": "toggle", "title": "Show battery", "default": false}
+  ]
+}

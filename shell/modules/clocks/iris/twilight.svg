@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="16 16 46 46" fill="none">
+<path d="M39 21C48.9411 21 57 29.0589 57 39C57 48.9411 48.9411 57 39 57C29.0589 57 21 48.9411 21 39C21 29.0589 29.0589 21 39 21ZM39 29C33.4772 29 29 33.4772 29 39C29 44.5228 33.4772 49 39 49C44.5228 49 49 44.5228 49 39C49 33.4772 44.5228 29 39 29Z" fill="url(#sky)"/>
+<defs>
+<linearGradient id="sky" x1="46.7143" y1="22.7802" x2="28.7143" y2="53.9571" gradientUnits="userSpaceOnUse">
+<stop stop-color="#02030A"/>
+<stop offset="0.602825" stop-color="#182049"/>
+<stop offset="0.808553" stop-color="#AC91A4"/>
+<stop offset="1" stop-color="#8BB9EB"/>
+</linearGradient>
+</defs>
+</svg>

@@ -25,6 +25,10 @@
         {"value": "plum", "label": "Plum", "colors": ["#cba6f7", "#0f0b1e"]}
       ]
     },
-    {"group": "Second hand", "name": "secondHand", "type": "toggle", "title": "Show second hand", "default": true}
+    {"group": "Second hand", "name": "secondHand", "type": "toggle", "title": "Show second hand", "default": true},
+    {
+      "group": "Attachments", "name": "attachment", "type": "tiles", "wide": true, "preview": "../Attachment.qml", "default": "none",
+      "items": [{"value": "none", "label": "None", "icon": "none.svg"}, {"value": "date", "label": "Compact date"}]
+    }
   ]
 }

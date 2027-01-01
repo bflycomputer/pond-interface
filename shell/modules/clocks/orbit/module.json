@@ -1,0 +1,16 @@
+{
+  "title": "Orbit",
+  "description": "Two dots circle a digital clock",
+  "section": "Time",
+  "component": "Orbit.qml",
+  "options": [
+    {
+      "group": "Clock", "name": "format", "type": "switch", "title": "Time format", "default": "",
+      "items": [{"value": "12", "label": "12 Hour"}, {"value": "24", "label": "24 Hour"}]
+    },
+    {
+      "group": "Attachments", "name": "attachment", "type": "tiles", "wide": true, "preview": "../Attachment.qml", "default": "none",
+      "items": [{"value": "none", "label": "None", "icon": "../modernist/none.svg"}, {"value": "date", "label": "Compact date"}]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ Item {
   id: root
   property date now
   property bool secondHand: true
+  property real minuteLength: 46
   property color ink
   property color fill
   property color outline
@@ -13,7 +14,7 @@ Item {
   width: 124; height: 124
 
   Hand { rotation: root.seconds / 120; length: 34; thickness: 6.1 }
-  Hand { rotation: root.seconds / 10; length: 46; thickness: 5.7 }
+  Hand { rotation: root.seconds / 10; length: root.minuteLength; thickness: 5.7 }
   Item {
     anchors.fill: parent
     visible: root.secondHand

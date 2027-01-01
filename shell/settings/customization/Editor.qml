@@ -88,6 +88,7 @@ Settings.Modal {
             required property var modelData
             required property int index
             readonly property bool first: index === 0 || root.module.options[index - 1].group !== modelData.group
+            visible: Modules.State.applies(modelData, root.values)
             topPadding: index === 0 ? 0 : first ? 32 : 8
             Text {
               visible: option.first
@@ -150,6 +151,7 @@ Settings.Modal {
       items: field.items
       folder: root.module.component.replace(/[^/]*$/, "")
       current: root.values[field.name]
+      wide: field.wide ?? false; preview: field.preview ?? ""
       onSelected: value => Modules.State.setOption(root.key, field.name, value)
     }
   }
