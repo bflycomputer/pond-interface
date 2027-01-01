@@ -147,7 +147,8 @@ PanelWindow {
     }
   }
   anchors { left: true; top: true; bottom: true }
-  WlrLayershell.layer: WlrLayer.Top
+  WlrLayershell.layer: controls.settingsOpen && Settings.State.hidesWindows
+      ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "pond-sidebar"
   WlrLayershell.keyboardFocus: modules.minimap?.item.dragSession.active
       ? WlrKeyboardFocus.Exclusive : panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None

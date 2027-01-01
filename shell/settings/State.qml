@@ -24,6 +24,7 @@ Singleton {
     "appearance", "wallpaper", "information", "manual", "display", "arrange", "system", "mouse", "keybinds", "password", "security", "fingerprints", "enroll", "lock", "keyboard", "time", "timezone", "updates", "customization", "modules", "module"
   ]
   readonly property bool customizing: ["customization", "modules", "module"].includes(page)
+  readonly property bool hidesWindows: customizing || page === "wallpaper"
   signal toast(string text)
 
   Timer {

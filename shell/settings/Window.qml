@@ -21,7 +21,6 @@ PanelWindow {
   required property var menuScreen
   property var bar: null
   readonly property real barWidth: bar ? bar.cardWidth + 2 * Shell.Theme.sidebarOuterMargin : 0
-  readonly property bool hidesWindows: Settings.State.customizing || Settings.State.page === "wallpaper"
   readonly property real leftInset: Settings.State.customizing ? barWidth : 0
 
   property bool presented: false
@@ -139,25 +138,22 @@ PanelWindow {
     }
   }
 
-  LazyLoader {
-    active: root.visible && root.modalOpen && root.hidesWindows
-    // niri's rule for this namespace draws the wallpaper here, over any windows.
-    PanelWindow {
-      screen: root.screen
-      color: "transparent"
-      anchors { left: true; right: true; top: true; bottom: true }
-      margins.left: root.barWidth - Shell.Theme.sidebarOuterMargin
-      mask: Region {}
-      WlrLayershell.layer: WlrLayer.Top
-      WlrLayershell.namespace: "pond-hide-windows"
-      WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    }
+  // niri's rule for this namespace draws the wallpaper here, over any windows.
+  PanelWindow {
+    visible: root.visible && root.modalOpen && Settings.State.hidesWindows
+    screen: root.screen
+    color: "transparent"
+    anchors { left: true; right: true; top: true; bottom: true }
+    mask: Region {}
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "pond-hide-windows"
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
   }
   Rectangle {
     anchors { fill: parent; leftMargin: root.leftInset }
-    color: root.hidesWindows ? "black" : Settings.Style.overlay
+    color: Settings.State.hidesWindows ? "black" : Settings.Style.overlay
     opacity: !root.targetOpen ? 0 : Settings.State.customizing ? 0.5
-        : root.hidesWindows ? 0.3 : Settings.Style.overlayOpacity
+        : Settings.State.hidesWindows ? 0.3 : Settings.Style.overlayOpacity
 
     Behavior on opacity {
       NumberAnimation {
