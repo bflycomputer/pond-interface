@@ -162,6 +162,7 @@ Singleton {
   }
   function selectDynamic() { applyWallpaper(["set", "dynamic"]); }
   function selectWallpaper(path) { applyWallpaper(["set", "custom", path]); }
+  function removeWallpaper(path) { applyWallpaper(["remove", path]); }
   function loadWallpapers() {
     wallpaperRefreshPending = action.running || picker.running;
     if (!wallpaperRefreshPending) applyWallpaper(["list"]);
