@@ -19,7 +19,7 @@ Singleton {
   readonly property string subtitle: {
     const artist = clean(currentPlayer?.trackArtist);
     const album = clean(currentPlayer?.trackAlbum);
-    return [album, artist].filter(text => text !== "").join(" • ");
+    return [album === title ? "" : album, artist].filter(text => text !== "").join(" • ");
   }
   readonly property string artUrl: currentPlayer?.trackArtUrl ?? ""
   readonly property string identity: currentPlayer?.identity || currentPlayer?.desktopEntry || ""
