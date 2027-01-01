@@ -86,11 +86,23 @@ Singleton {
       timestamp: saved ? saved.timestamp : Date.now() };
   }
 
+  function playSound(notification) {
+    const hints = notification.hints || {};
+    if (hints["suppress-sound"] === true) return;
+    const file = hints["sound-file"] ? String(hints["sound-file"]).replace(/^file:\/\//, "") : "";
+    const name = hints["sound-name"] ? String(hints["sound-name"]) : "message-new-instant";
+    Quickshell.execDetached(file !== ""
+      ? ["canberra-gtk-play", "-f", file]
+      : ["canberra-gtk-play", "-i", name]);
+  }
+
   function receive(notification) {
     notification.tracked = true;
     const id = Quickshell.processId + ":" + notification.id;
-    if (!live[id]) live[id] = watcher.createObject(root, { notification, notificationId: id });
+    const isNew = !live[id];
+    if (isNew) live[id] = watcher.createObject(root, { notification, notificationId: id });
     live[id].refresh();
+    if (isNew && !notification.lastGeneration) playSound(notification);
     if (!notification.lastGeneration && !panelOpen) {
       transientOutputName = Shell.Displays.sidebarFor(Shell.NiriMsg.focusedOutputName);
       transientId = id;
