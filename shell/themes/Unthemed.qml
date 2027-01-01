@@ -30,7 +30,6 @@ QtObject {
   property color weekFill: Qt.rgba(1, 1, 1, 0.06)
   property color sliderTrack: Qt.rgba(1, 1, 1, 0.07)
   property color sliderFill: "#E7E7E7"
-  property color sliderBubble: "#D1D1D1"
   property color todayFill: "#D1C9FF"
 
   property color drawerFill: controlFill
